@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Quản lý lịch học</string>
+
+    <!-- ===== Thanh điều hướng dưới ===== -->
+    <string name="nav_today">Hôm nay</string>
+    <string name="nav_week">Tuần</string>
+    <string name="nav_deadline">Deadline</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- ===== Tiêu đề màn hình ===== -->
+    <string name="title_today">Hôm nay</string>
+    <string name="title_week">Thời khóa biểu</string>
+    <string name="title_deadline">Deadline &amp; lịch thi</string>
+    <string name="title_settings">Cài đặt</string>
+
+    <!-- ===== Hôm nay ===== -->
+    <string name="today_summary">%1$d buổi học · %2$d deadline</string>
+    <string name="today_empty">Hôm nay không có buổi học nào</string>
+
+    <!-- ===== Tuần ===== -->
+    <string name="week_empty">Chưa có buổi học nào trong ngày này</string>
+    <string name="action_add_subject">Thêm môn học</string>
+
+    <!-- ===== Deadline ===== -->
+    <string name="tab_assignments">Bài tập</string>
+    <string name="tab_exams">Lịch thi</string>
+    <string name="action_add_deadline">Thêm bài tập hoặc lịch thi</string>
+
+    <!-- ===== Cài đặt ===== -->
+    <string name="settings_placeholder">Cài đặt nhắc lịch (đang phát triển)</string>
+
+    <!-- ===== Thông báo ===== -->
+    <string name="notification_channel_name">Nhắc lịch học</string>
+    <string name="notification_channel_desc">Thông báo trước giờ học, giờ thi và hạn nộp bài</string>
+    <string name="reminder_title">Sắp đến giờ học</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Bảng màu lấy theo slide thiết kế. Layout chỉ dùng tên màu ở đây,
+    KHÔNG gõ thẳng mã màu (#...) trong layout để cả app đồng bộ.
+-->
+<resources>
+    <color name="brand_dark">#FF123D3F</color>       <!-- Xanh đậm: thanh tiêu đề, chữ tiêu đề -->
+    <color name="brand_primary">#FF1F7A6C</color>    <!-- Xanh lục: nút chính, tab đang chọn -->
+    <color name="brand_accent">#FFF2B33D</color>     <!-- Vàng: điểm nhấn, chuông nhắc -->
+    <color name="brand_danger">#FFC8553D</color>     <!-- Đỏ cam: deadline gấp, lỗi -->
+    <color name="surface_soft">#FFE8F1EE</color>     <!-- Nền thẻ, nền thanh điều hướng -->
+    <color name="text_primary">#FF123D3F</color>
+    <color name="text_secondary">#FF5F6B6B</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

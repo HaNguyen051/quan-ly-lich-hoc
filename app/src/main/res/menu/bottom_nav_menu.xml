@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4 tab của thanh điều hướng dưới (slide 9). Xử lý chọn tab ở MainActivity. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_today"
+        android:icon="@drawable/ic_nav_today"
+        android:title="@string/nav_today" />
+    <item
+        android:id="@+id/nav_week"
+        android:icon="@drawable/ic_nav_week"
+        android:title="@string/nav_week" />
+    <item
+        android:id="@+id/nav_deadline"
+        android:icon="@drawable/ic_nav_deadline"
+        android:title="@string/nav_deadline" />
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="@string/nav_settings" />
+</menu>

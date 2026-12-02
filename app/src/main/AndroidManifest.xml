@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Quyền hiển thị thông báo (Android 13+ phải xin lúc chạy, xem MainActivity) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Quyền đặt báo thức chính xác (Android 12+, người dùng bật trong Cài đặt hệ thống) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Nhận sự kiện khởi động lại máy để đặt lại lịch nhắc (BootReceiver) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:name=".QuanLyLichHocApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.QuanLyLichHoc">
+
+        <!-- ===== Activity ===== -->
+        <activity
+            android:name=".ui.activity.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- TODO (Hiếu): khai báo AddEditSubjectActivity khi tạo màn hình Thêm/Sửa môn học
+        <activity
+            android:name=".ui.activity.AddEditSubjectActivity"
+            android:exported="false" />
+        -->
+
+        <!-- ===== Receiver ===== -->
+        <!-- Nhận báo thức từ AlarmManager, chỉ app mình gọi nên exported = false -->
+        <receiver
+            android:name=".receiver.AlarmReceiver"
+            android:exported="false" />
+
+        <!-- Nhận sự kiện máy khởi động xong, do hệ thống gửi nên exported = true -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>
