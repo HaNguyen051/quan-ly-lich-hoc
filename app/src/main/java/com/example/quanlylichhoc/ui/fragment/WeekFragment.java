@@ -1,7 +1,12 @@
 package com.example.quanlylichhoc.ui.fragment;
 
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,8 +16,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
+import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Tab "Tuần": thời khóa biểu theo từng thứ T2 ... CN (màn hình 1 ở slide 9).
@@ -23,7 +33,11 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 public class WeekFragment extends Fragment {
 
     private RecyclerView rvSchedules;
+    private LinearLayout daySelector;
+    private TextView tvEmpty;
     private ScheduleDao scheduleDao;
+    private ScheduleAdapter scheduleAdapter;
+    private final List<TextView> dayButtons = new ArrayList<>();
 
     /** Thứ đang chọn, mặc định là hôm nay. */
     private int selectedDay = DateTimeUtils.getTodayDayOfWeek();
@@ -37,8 +51,27 @@ public class WeekFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         scheduleDao = new ScheduleDao(requireContext());
 
+        daySelector = view.findViewById(R.id.layout_day_selector);
+        createDaySelector();
+
         rvSchedules = view.findViewById(R.id.rv_week_schedules);
         rvSchedules.setLayoutManager(new LinearLayoutManager(requireContext()));
+        tvEmpty = createEmptyView();
+        LinearLayout listContainer = (LinearLayout) rvSchedules.getParent();
+        listContainer.addView(tvEmpty, listContainer.indexOfChild(rvSchedules));
+
+        scheduleAdapter = new ScheduleAdapter(new ScheduleAdapter.OnScheduleInteractionListener() {
+            @Override
+            public void onScheduleClick(Schedule schedule) {
+                // TODO (Hiếu): mở luồng chỉnh sửa buổi học ở giai đoạn sau.
+            }
+
+            @Override
+            public void onScheduleLongClick(Schedule schedule) {
+                // TODO (Hiếu): xác nhận và xử lý xóa buổi học ở giai đoạn sau.
+            }
+        });
+        rvSchedules.setAdapter(scheduleAdapter);
 
         FloatingActionButton fabAdd = view.findViewById(R.id.fab_add_subject);
         fabAdd.setOnClickListener(v -> {
@@ -46,10 +79,7 @@ public class WeekFragment extends Fragment {
             //  startActivity(new Intent(requireContext(), AddEditSubjectActivity.class));
         });
 
-        // TODO (Hiếu):
-        //  - Tạo thanh chọn thứ T2..CN trong layout_day_selector (dùng DateTimeUtils.WEEK_DAYS
-        //    và DateTimeUtils.getShortDayLabel), bấm vào thứ nào thì gán selectedDay rồi loadData()
-        //  - Bấm vào 1 buổi học -> mở màn Sửa; nhấn giữ -> hỏi xóa
+        // TODO (Hiếu): hoàn thiện luồng sửa/xóa buổi học ở giai đoạn sau.
     }
 
     @Override
@@ -59,6 +89,80 @@ public class WeekFragment extends Fragment {
     }
 
     private void loadData() {
-        // TODO (Hiếu): adapter.setData(scheduleDao.getByDay(selectedDay));
+        List<Schedule> daySchedules = scheduleDao.getByDay(selectedDay);
+        boolean isEmpty = daySchedules.isEmpty();
+        scheduleAdapter.setData(daySchedules);
+        tvEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        rvSchedules.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+    }
+
+    private void createDaySelector() {
+        daySelector.removeAllViews();
+        dayButtons.clear();
+
+        for (int day : DateTimeUtils.WEEK_DAYS) {
+            TextView dayButton = new TextView(requireContext());
+            dayButton.setText(DateTimeUtils.getShortDayLabel(day));
+            dayButton.setContentDescription(DateTimeUtils.getDayLabel(day));
+            dayButton.setGravity(Gravity.CENTER);
+            dayButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            dayButton.setSingleLine(true);
+            dayButton.setFocusable(true);
+            dayButton.setPadding(dpToPx(4), 0, dpToPx(4), 0);
+
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
+                    0, dpToPx(40), 1f);
+            layoutParams.setMargins(dpToPx(2), 0, dpToPx(2), 0);
+            daySelector.addView(dayButton, layoutParams);
+            dayButtons.add(dayButton);
+
+            dayButton.setOnClickListener(button -> {
+                selectedDay = day;
+                updateDayButtonStates();
+                loadData();
+            });
+        }
+
+        updateDayButtonStates();
+    }
+
+    private void updateDayButtonStates() {
+        for (int index = 0; index < DateTimeUtils.WEEK_DAYS.length; index++) {
+            boolean isSelected = DateTimeUtils.WEEK_DAYS[index] == selectedDay;
+            TextView dayButton = dayButtons.get(index);
+
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(dpToPx(20));
+            background.setColor(requireContext().getColor(
+                    isSelected ? R.color.brand_primary : R.color.surface_soft));
+            background.setStroke(dpToPx(1), requireContext().getColor(
+                    isSelected ? R.color.brand_primary : R.color.text_secondary));
+
+            dayButton.setBackground(background);
+            dayButton.setTextColor(requireContext().getColor(
+                    isSelected ? R.color.white : R.color.text_secondary));
+            dayButton.setSelected(isSelected);
+        }
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private TextView createEmptyView() {
+        TextView emptyView = new TextView(requireContext());
+        emptyView.setText(R.string.week_empty);
+        emptyView.setTextColor(requireContext().getColor(R.color.text_secondary));
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setVisibility(View.GONE);
+
+        int marginTop = (int) (32 * getResources().getDisplayMetrics().density + 0.5f);
+        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        layoutParams.topMargin = marginTop;
+        emptyView.setLayoutParams(layoutParams);
+        return emptyView;
     }
 }

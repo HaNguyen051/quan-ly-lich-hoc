@@ -11,11 +11,12 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- TODO (Hiếu): thanh chọn thứ T2 ... CN (thêm 7 nút bằng code hoặc ChipGroup) -->
+        <!-- Nút chọn ngày được tạo theo DateTimeUtils.WEEK_DAYS trong WeekFragment. -->
         <LinearLayout
             android:id="@+id/layout_day_selector"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:orientation="horizontal" />
 
         <androidx.recyclerview.widget.RecyclerView
