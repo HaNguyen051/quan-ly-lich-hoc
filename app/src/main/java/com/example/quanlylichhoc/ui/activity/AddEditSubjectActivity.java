@@ -2,7 +2,11 @@ package com.example.quanlylichhoc.ui.activity;
 
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,7 +23,9 @@ import com.example.quanlylichhoc.logic.ScheduleValidator;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -38,6 +44,10 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private TextInputEditText subjectTeacher;
     private TextInputEditText subjectColor;
     private TextInputEditText subjectNote;
+    private RadioGroup subjectMode;
+    private View existingSubjectPicker;
+    private Spinner existingSubjectSpinner;
+    private TextView noExistingSubjectsMessage;
     private Spinner scheduleDay;
     private TextInputEditText scheduleStartTime;
     private TextInputEditText scheduleEndTime;
@@ -47,6 +57,11 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private ScheduleDao scheduleDao;
     private SubjectDao subjectDao;
     private Schedule scheduleBeingEdited;
+    private Subject subjectBeingEdited;
+    private Subject selectedExistingSubject;
+    private Subject newSubjectDraft;
+    private boolean isExistingSubjectMode;
+    private boolean hasExistingSubjects;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -77,6 +92,10 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         subjectTeacher = findViewById(R.id.et_subject_teacher);
         subjectColor = findViewById(R.id.et_subject_color);
         subjectNote = findViewById(R.id.et_subject_note);
+        subjectMode = findViewById(R.id.rg_subject_mode);
+        existingSubjectPicker = findViewById(R.id.layout_existing_subject_picker);
+        existingSubjectSpinner = findViewById(R.id.sp_existing_subject);
+        noExistingSubjectsMessage = findViewById(R.id.tv_no_existing_subjects);
         scheduleDay = findViewById(R.id.sp_schedule_day);
         scheduleStartTime = findViewById(R.id.et_schedule_start_time);
         scheduleEndTime = findViewById(R.id.et_schedule_end_time);
@@ -89,16 +108,107 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         scheduleEndTime.setOnClickListener(view -> showTimePicker(scheduleEndTime));
         findViewById(R.id.btn_cancel).setOnClickListener(view -> finish());
         findViewById(R.id.btn_save).setOnClickListener(view -> validateWithoutSaving());
+        subjectMode.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.radio_new_subject) {
+                setExistingSubjectMode(false);
+            } else if (checkedId == R.id.radio_existing_subject
+                    && hasExistingSubjects) {
+                setExistingSubjectMode(true);
+            }
+        });
     }
 
     private void setupCreateMode() {
         activityTitle.setText(R.string.title_add_subject);
+        loadExistingSubjects();
         int todayPosition = findDayPosition(DateTimeUtils.getTodayDayOfWeek());
         if (todayPosition >= 0) {
             scheduleDay.setSelection(todayPosition);
         }
         scheduleReminder.setSelection(2);
         subjectColor.setText(formatColor(getColor(R.color.brand_primary)));
+    }
+
+    private void loadExistingSubjects() {
+        List<Subject> subjects = subjectDao.getAll();
+        hasExistingSubjects = !subjects.isEmpty();
+
+        ArrayAdapter<Subject> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, new ArrayList<>(subjects));
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        existingSubjectSpinner.setAdapter(adapter);
+        existingSubjectSpinner.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view,
+                                               int position, long id) {
+                        Object item = parent.getItemAtPosition(position);
+                        selectedExistingSubject = item instanceof Subject
+                                ? (Subject) item
+                                : null;
+                        if (isExistingSubjectMode) {
+                            displaySubject(selectedExistingSubject);
+                        }
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+                        selectedExistingSubject = null;
+                        if (isExistingSubjectMode) {
+                            displaySubject(null);
+                        }
+                    }
+                });
+
+        View existingSubjectOption = findViewById(R.id.radio_existing_subject);
+        existingSubjectOption.setEnabled(hasExistingSubjects);
+        noExistingSubjectsMessage.setVisibility(
+                hasExistingSubjects ? View.GONE : View.VISIBLE);
+    }
+
+    private void setExistingSubjectMode(boolean useExistingSubject) {
+        if (scheduleBeingEdited != null || useExistingSubject == isExistingSubjectMode) {
+            return;
+        }
+
+        if (useExistingSubject) {
+            newSubjectDraft = readSubjectFields();
+        }
+        isExistingSubjectMode = useExistingSubject;
+        existingSubjectPicker.setVisibility(useExistingSubject ? View.VISIBLE : View.GONE);
+        setSubjectFieldsReadOnly(useExistingSubject);
+
+        if (useExistingSubject) {
+            updateSelectedExistingSubject();
+        } else {
+            displaySubject(newSubjectDraft);
+            if (newSubjectDraft == null) {
+                subjectColor.setText(formatColor(getColor(R.color.brand_primary)));
+            }
+        }
+    }
+
+    private void updateSelectedExistingSubject() {
+        Object selectedItem = existingSubjectSpinner.getSelectedItem();
+        selectedExistingSubject = selectedItem instanceof Subject
+                ? (Subject) selectedItem
+                : null;
+        displaySubject(selectedExistingSubject);
+    }
+
+    private void setSubjectFieldsReadOnly(boolean readOnly) {
+        setFieldReadOnly(subjectName, readOnly);
+        setFieldReadOnly(subjectTeacher, readOnly);
+        setFieldReadOnly(subjectColor, readOnly);
+        setFieldReadOnly(subjectNote, readOnly);
+    }
+
+    private void setFieldReadOnly(TextInputEditText field, boolean readOnly) {
+        field.setFocusable(!readOnly);
+        field.setFocusableInTouchMode(!readOnly);
+        field.setClickable(!readOnly);
+        field.setCursorVisible(!readOnly);
+        field.setLongClickable(!readOnly);
     }
 
     private void loadScheduleForEdit(long scheduleId) {
@@ -109,8 +219,8 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             return;
         }
 
-        Subject subject = subjectDao.getById(scheduleBeingEdited.getSubjectId());
-        if (subject == null) {
+        subjectBeingEdited = subjectDao.getById(scheduleBeingEdited.getSubjectId());
+        if (subjectBeingEdited == null) {
             showMessage(R.string.error_subject_not_found);
             finish();
             return;
@@ -125,10 +235,11 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         }
 
         activityTitle.setText(R.string.title_edit_schedule);
-        subjectName.setText(subject.getName());
-        subjectTeacher.setText(subject.getTeacher());
-        subjectColor.setText(subject.getColor());
-        subjectNote.setText(subject.getNote());
+        subjectMode.setVisibility(View.GONE);
+        existingSubjectPicker.setVisibility(View.GONE);
+        noExistingSubjectsMessage.setVisibility(View.GONE);
+        setSubjectFieldsReadOnly(true);
+        displaySubject(subjectBeingEdited);
         scheduleDay.setSelection(dayPosition);
         scheduleStartTime.setText(scheduleBeingEdited.getStartTime());
         scheduleEndTime.setText(scheduleBeingEdited.getEndTime());
@@ -137,16 +248,18 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     }
 
     private void validateWithoutSaving() {
-        Subject subject = new Subject(
-                readText(subjectName),
-                readText(subjectTeacher),
-                readText(subjectColor),
-                readText(subjectNote));
-        String error = ScheduleValidator.validateSubject(subject);
+        Subject subject = getSelectedSubject();
+        String error;
+        if (subject == null) {
+            error = getString(R.string.error_select_subject);
+        } else if (isExistingSubjectMode || scheduleBeingEdited != null) {
+            error = ScheduleValidator.validateSubject(subject);
+        } else {
+            error = ScheduleValidator.validateSubject(readSubjectFields());
+        }
+
         if (error == null) {
-            long subjectId = scheduleBeingEdited == null
-                    ? 0L
-                    : scheduleBeingEdited.getSubjectId();
+            long subjectId = subject.getId();
             Schedule schedule = new Schedule(
                     subjectId,
                     getSelectedDay(),
@@ -162,6 +275,39 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             return;
         }
         showMessage(R.string.info_save_deferred);
+    }
+
+    private Subject getSelectedSubject() {
+        if (scheduleBeingEdited != null) {
+            return subjectBeingEdited;
+        }
+        if (isExistingSubjectMode) {
+            updateSelectedExistingSubject();
+            return selectedExistingSubject;
+        }
+        return readSubjectFields();
+    }
+
+    private Subject readSubjectFields() {
+        return new Subject(
+                readText(subjectName),
+                readText(subjectTeacher),
+                readText(subjectColor),
+                readText(subjectNote));
+    }
+
+    private void displaySubject(Subject subject) {
+        if (subject == null) {
+            subjectName.setText("");
+            subjectTeacher.setText("");
+            subjectColor.setText("");
+            subjectNote.setText("");
+            return;
+        }
+        subjectName.setText(subject.getName());
+        subjectTeacher.setText(subject.getTeacher());
+        subjectColor.setText(subject.getColor());
+        subjectNote.setText(subject.getNote());
     }
 
     private void showTimePicker(EditText target) {

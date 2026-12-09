@@ -26,6 +26,11 @@
     <string name="title_edit_schedule">Sửa buổi học</string>
     <string name="section_subject_info">Thông tin môn học</string>
     <string name="section_schedule_info">Thông tin buổi học</string>
+    <string name="subject_mode_new">Môn học mới</string>
+    <string name="subject_mode_existing">Môn học đã tồn tại</string>
+    <string name="label_existing_subject">Chọn môn học</string>
+    <string name="info_no_existing_subjects">Chưa có môn học nào. Hãy chọn hoặc tạo môn học mới.</string>
+    <string name="error_select_subject">Vui lòng chọn một môn học.</string>
     <string name="hint_subject_name">Tên môn học</string>
     <string name="hint_subject_teacher">Giảng viên</string>
     <string name="hint_subject_color">Mã màu (ví dụ #1F7A6C)</string>

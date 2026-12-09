@@ -31,6 +31,57 @@
             android:textColor="@color/brand_dark"
             android:textStyle="bold" />
 
+        <RadioGroup
+            android:id="@+id/rg_subject_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/radio_new_subject"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="@string/subject_mode_new" />
+
+            <RadioButton
+                android:id="@+id/radio_existing_subject"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/subject_mode_existing" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/layout_existing_subject_picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/label_existing_subject"
+                android:textColor="@color/text_secondary" />
+
+            <Spinner
+                android:id="@+id/sp_existing_subject"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:spinnerMode="dropdown" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_no_existing_subjects"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/info_no_existing_subjects"
+            android:textColor="@color/text_secondary"
+            android:visibility="gone" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_subject_name"
             android:layout_width="match_parent"
