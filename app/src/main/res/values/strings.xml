@@ -47,6 +47,13 @@
     <string name="error_subject_not_found">Không tìm thấy môn học của buổi này.</string>
     <string name="error_invalid_schedule_data">Dữ liệu thứ hoặc thời gian nhắc không hợp lệ.</string>
     <string name="info_save_deferred">Chức năng lưu sẽ được hoàn thiện ở giai đoạn 6B.</string>
+    <string name="error_subject_schedule_transaction_unavailable">Chưa thể tạo môn học mới vì tầng dữ liệu chưa có API transaction để lưu môn học và buổi học cùng nhau.</string>
+    <string name="title_schedule_conflict">Lịch học bị trùng</string>
+    <string name="message_schedule_conflict">Buổi học %1$s (%2$s–%3$s) đang trùng thời gian. Bạn muốn quay lại chỉnh sửa hay tiếp tục lưu?</string>
+    <string name="action_edit_again">Quay lại chỉnh sửa</string>
+    <string name="action_save_anyway">Tiếp tục lưu</string>
+    <string name="error_schedule_save_failed">Không thể lưu buổi học. Vui lòng kiểm tra lại và thử lại.</string>
+    <string name="info_schedule_saved">Đã lưu buổi học.</string>
 
     <string-array name="schedule_day_labels">
         <item>Thứ 2</item>

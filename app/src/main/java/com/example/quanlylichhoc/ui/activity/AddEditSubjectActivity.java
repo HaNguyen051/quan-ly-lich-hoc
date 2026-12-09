@@ -2,6 +2,7 @@ package com.example.quanlylichhoc.ui.activity;
 
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -12,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.quanlylichhoc.R;
@@ -34,12 +36,15 @@ import java.util.Locale;
  */
 public class AddEditSubjectActivity extends AppCompatActivity {
 
+    private static final String TAG = "AddEditSubjectActivity";
+
     public static final String EXTRA_SCHEDULE_ID =
             "com.example.quanlylichhoc.extra.SCHEDULE_ID";
 
     private static final int[] REMINDER_OPTIONS = {0, 5, 15, 30};
 
     private TextView activityTitle;
+    private View saveButton;
     private TextInputEditText subjectName;
     private TextInputEditText subjectTeacher;
     private TextInputEditText subjectColor;
@@ -62,6 +67,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private Subject newSubjectDraft;
     private boolean isExistingSubjectMode;
     private boolean hasExistingSubjects;
+    private boolean isSaving;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -88,6 +94,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
 
     private void bindViews() {
         activityTitle = findViewById(R.id.tv_activity_title);
+        saveButton = findViewById(R.id.btn_save);
         subjectName = findViewById(R.id.et_subject_name);
         subjectTeacher = findViewById(R.id.et_subject_teacher);
         subjectColor = findViewById(R.id.et_subject_color);
@@ -107,7 +114,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         scheduleStartTime.setOnClickListener(view -> showTimePicker(scheduleStartTime));
         scheduleEndTime.setOnClickListener(view -> showTimePicker(scheduleEndTime));
         findViewById(R.id.btn_cancel).setOnClickListener(view -> finish());
-        findViewById(R.id.btn_save).setOnClickListener(view -> validateWithoutSaving());
+        saveButton.setOnClickListener(view -> saveScheduleFromForm());
         subjectMode.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == R.id.radio_new_subject) {
                 setExistingSubjectMode(false);
@@ -247,34 +254,126 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         scheduleReminder.setSelection(reminderPosition);
     }
 
-    private void validateWithoutSaving() {
-        Subject subject = getSelectedSubject();
-        String error;
-        if (subject == null) {
-            error = getString(R.string.error_select_subject);
-        } else if (isExistingSubjectMode || scheduleBeingEdited != null) {
-            error = ScheduleValidator.validateSubject(subject);
-        } else {
-            error = ScheduleValidator.validateSubject(readSubjectFields());
-        }
-
-        if (error == null) {
-            long subjectId = subject.getId();
-            Schedule schedule = new Schedule(
-                    subjectId,
-                    getSelectedDay(),
-                    readText(scheduleStartTime),
-                    readText(scheduleEndTime),
-                    readText(scheduleRoom),
-                    getSelectedReminder());
-            error = ScheduleValidator.validateSchedule(schedule);
-        }
-
-        if (error != null) {
-            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+    private void saveScheduleFromForm() {
+        if (isSaving) {
             return;
         }
-        showMessage(R.string.info_save_deferred);
+        setSaving(true);
+
+        Subject subject = getSelectedSubject();
+        if (subject == null) {
+            showSaveError(R.string.error_select_subject);
+            return;
+        }
+
+        boolean isCreatingSubject = scheduleBeingEdited == null && !isExistingSubjectMode;
+        if (isCreatingSubject) {
+            subject.setName(subject.getName() == null ? "" : subject.getName().trim());
+            String subjectError = ScheduleValidator.validateSubject(subject);
+            if (subjectError != null) {
+                showSaveError(subjectError);
+                return;
+            }
+        }
+
+        long subjectId = scheduleBeingEdited != null
+                ? scheduleBeingEdited.getSubjectId()
+                : subject.getId();
+        Schedule schedule = new Schedule(
+                subjectId,
+                getSelectedDay(),
+                readText(scheduleStartTime),
+                readText(scheduleEndTime),
+                readText(scheduleRoom),
+                getSelectedReminder());
+        if (scheduleBeingEdited != null) {
+            schedule.setId(scheduleBeingEdited.getId());
+        }
+
+        String scheduleError = ScheduleValidator.validateSchedule(schedule);
+        if (scheduleError != null) {
+            showSaveError(scheduleError);
+            return;
+        }
+
+        if (isCreatingSubject) {
+            showSaveError(R.string.error_subject_schedule_transaction_unavailable);
+            return;
+        }
+
+        Schedule conflict;
+        try {
+            conflict = ScheduleValidator.findConflict(
+                    schedule, scheduleDao.getByDay(schedule.getDayOfWeek()));
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to check schedule conflicts.", exception);
+            showSaveError(R.string.error_schedule_save_failed);
+            return;
+        }
+        if (conflict != null) {
+            showConflictDialog(schedule, conflict);
+            return;
+        }
+
+        persistSchedule(schedule);
+    }
+
+    private void showConflictDialog(Schedule schedule, Schedule conflict) {
+        String message = getString(
+                R.string.message_schedule_conflict,
+                conflict.getSubjectName(),
+                conflict.getStartTime(),
+                conflict.getEndTime());
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.title_schedule_conflict)
+                .setMessage(message)
+                .setNegativeButton(R.string.action_edit_again,
+                        (dialog, which) -> setSaving(false))
+                .setPositiveButton(R.string.action_save_anyway,
+                        (dialog, which) -> persistSchedule(schedule))
+                .setOnCancelListener(dialog -> setSaving(false))
+                .show();
+    }
+
+    private void persistSchedule(Schedule schedule) {
+        try {
+            if (scheduleBeingEdited != null) {
+                int updatedRows = scheduleDao.update(schedule);
+                if (updatedRows != 1) {
+                    showSaveError(R.string.error_schedule_save_failed);
+                    return;
+                }
+            } else {
+                long insertedId = scheduleDao.insert(schedule);
+                if (insertedId <= 0) {
+                    showSaveError(R.string.error_schedule_save_failed);
+                    return;
+                }
+            }
+
+            showMessage(R.string.info_schedule_saved);
+            setResult(RESULT_OK);
+            finish();
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to save schedule.", exception);
+            showSaveError(R.string.error_schedule_save_failed);
+        }
+    }
+
+    private void showSaveError(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        setSaving(false);
+    }
+
+    private void showSaveError(int messageResource) {
+        showMessage(messageResource);
+        setSaving(false);
+    }
+
+    private void setSaving(boolean saving) {
+        isSaving = saving;
+        saveButton.setEnabled(!saving);
     }
 
     private Subject getSelectedSubject() {
