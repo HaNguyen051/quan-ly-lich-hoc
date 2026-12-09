@@ -1,0 +1,223 @@
+package com.example.quanlylichhoc.ui.activity;
+
+import android.app.TimePickerDialog;
+import android.os.Bundle;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.quanlylichhoc.R;
+import com.example.quanlylichhoc.data.dao.ScheduleDao;
+import com.example.quanlylichhoc.data.dao.SubjectDao;
+import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.data.model.Subject;
+import com.example.quanlylichhoc.logic.ScheduleValidator;
+import com.example.quanlylichhoc.util.DateTimeUtils;
+import com.google.android.material.textfield.TextInputEditText;
+
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * Form thông tin môn học và một buổi học; hỗ trợ tải dữ liệu khi sửa.
+ * Phụ trách: Đào Trung Hiếu.
+ */
+public class AddEditSubjectActivity extends AppCompatActivity {
+
+    public static final String EXTRA_SCHEDULE_ID =
+            "com.example.quanlylichhoc.extra.SCHEDULE_ID";
+
+    private static final int[] REMINDER_OPTIONS = {0, 5, 15, 30};
+
+    private TextView activityTitle;
+    private TextInputEditText subjectName;
+    private TextInputEditText subjectTeacher;
+    private TextInputEditText subjectColor;
+    private TextInputEditText subjectNote;
+    private Spinner scheduleDay;
+    private TextInputEditText scheduleStartTime;
+    private TextInputEditText scheduleEndTime;
+    private TextInputEditText scheduleRoom;
+    private Spinner scheduleReminder;
+
+    private ScheduleDao scheduleDao;
+    private SubjectDao subjectDao;
+    private Schedule scheduleBeingEdited;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_add_edit_subject);
+
+        bindViews();
+        scheduleDao = new ScheduleDao(this);
+        subjectDao = new SubjectDao(this);
+        setupListeners();
+
+        if (getIntent().hasExtra(EXTRA_SCHEDULE_ID)) {
+            long scheduleId = getIntent().getLongExtra(EXTRA_SCHEDULE_ID, -1L);
+            if (scheduleId <= 0) {
+                showMessage(R.string.error_invalid_schedule_id);
+                finish();
+                return;
+            }
+            loadScheduleForEdit(scheduleId);
+        } else {
+            setupCreateMode();
+        }
+    }
+
+    private void bindViews() {
+        activityTitle = findViewById(R.id.tv_activity_title);
+        subjectName = findViewById(R.id.et_subject_name);
+        subjectTeacher = findViewById(R.id.et_subject_teacher);
+        subjectColor = findViewById(R.id.et_subject_color);
+        subjectNote = findViewById(R.id.et_subject_note);
+        scheduleDay = findViewById(R.id.sp_schedule_day);
+        scheduleStartTime = findViewById(R.id.et_schedule_start_time);
+        scheduleEndTime = findViewById(R.id.et_schedule_end_time);
+        scheduleRoom = findViewById(R.id.et_schedule_room);
+        scheduleReminder = findViewById(R.id.sp_schedule_reminder);
+    }
+
+    private void setupListeners() {
+        scheduleStartTime.setOnClickListener(view -> showTimePicker(scheduleStartTime));
+        scheduleEndTime.setOnClickListener(view -> showTimePicker(scheduleEndTime));
+        findViewById(R.id.btn_cancel).setOnClickListener(view -> finish());
+        findViewById(R.id.btn_save).setOnClickListener(view -> validateWithoutSaving());
+    }
+
+    private void setupCreateMode() {
+        activityTitle.setText(R.string.title_add_subject);
+        int todayPosition = findDayPosition(DateTimeUtils.getTodayDayOfWeek());
+        if (todayPosition >= 0) {
+            scheduleDay.setSelection(todayPosition);
+        }
+        scheduleReminder.setSelection(2);
+        subjectColor.setText(formatColor(getColor(R.color.brand_primary)));
+    }
+
+    private void loadScheduleForEdit(long scheduleId) {
+        scheduleBeingEdited = scheduleDao.getById(scheduleId);
+        if (scheduleBeingEdited == null) {
+            showMessage(R.string.error_schedule_not_found);
+            finish();
+            return;
+        }
+
+        Subject subject = subjectDao.getById(scheduleBeingEdited.getSubjectId());
+        if (subject == null) {
+            showMessage(R.string.error_subject_not_found);
+            finish();
+            return;
+        }
+
+        int dayPosition = findDayPosition(scheduleBeingEdited.getDayOfWeek());
+        int reminderPosition = findReminderPosition(scheduleBeingEdited.getRemindBefore());
+        if (dayPosition < 0 || reminderPosition < 0) {
+            showMessage(R.string.error_invalid_schedule_data);
+            finish();
+            return;
+        }
+
+        activityTitle.setText(R.string.title_edit_schedule);
+        subjectName.setText(subject.getName());
+        subjectTeacher.setText(subject.getTeacher());
+        subjectColor.setText(subject.getColor());
+        subjectNote.setText(subject.getNote());
+        scheduleDay.setSelection(dayPosition);
+        scheduleStartTime.setText(scheduleBeingEdited.getStartTime());
+        scheduleEndTime.setText(scheduleBeingEdited.getEndTime());
+        scheduleRoom.setText(scheduleBeingEdited.getRoom());
+        scheduleReminder.setSelection(reminderPosition);
+    }
+
+    private void validateWithoutSaving() {
+        Subject subject = new Subject(
+                readText(subjectName),
+                readText(subjectTeacher),
+                readText(subjectColor),
+                readText(subjectNote));
+        String error = ScheduleValidator.validateSubject(subject);
+        if (error == null) {
+            long subjectId = scheduleBeingEdited == null
+                    ? 0L
+                    : scheduleBeingEdited.getSubjectId();
+            Schedule schedule = new Schedule(
+                    subjectId,
+                    getSelectedDay(),
+                    readText(scheduleStartTime),
+                    readText(scheduleEndTime),
+                    readText(scheduleRoom),
+                    getSelectedReminder());
+            error = ScheduleValidator.validateSchedule(schedule);
+        }
+
+        if (error != null) {
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+            return;
+        }
+        showMessage(R.string.info_save_deferred);
+    }
+
+    private void showTimePicker(EditText target) {
+        int minutes = DateTimeUtils.timeToMinutes(readText(target));
+        Calendar now = Calendar.getInstance();
+        int hour = minutes < 0 ? now.get(Calendar.HOUR_OF_DAY) : minutes / 60;
+        int minute = minutes < 0 ? now.get(Calendar.MINUTE) : minutes % 60;
+
+        new TimePickerDialog(this, (timePicker, selectedHour, selectedMinute) ->
+                target.setText(DateTimeUtils.formatTime(selectedHour, selectedMinute)),
+                hour, minute, true).show();
+    }
+
+    private int getSelectedDay() {
+        int position = scheduleDay.getSelectedItemPosition();
+        if (position < 0 || position >= DateTimeUtils.WEEK_DAYS.length) {
+            return -1;
+        }
+        return DateTimeUtils.WEEK_DAYS[position];
+    }
+
+    private int getSelectedReminder() {
+        int position = scheduleReminder.getSelectedItemPosition();
+        if (position < 0 || position >= REMINDER_OPTIONS.length) {
+            return -1;
+        }
+        return REMINDER_OPTIONS[position];
+    }
+
+    private int findDayPosition(int dayOfWeek) {
+        for (int position = 0; position < DateTimeUtils.WEEK_DAYS.length; position++) {
+            if (DateTimeUtils.WEEK_DAYS[position] == dayOfWeek) {
+                return position;
+            }
+        }
+        return -1;
+    }
+
+    private int findReminderPosition(int reminderBefore) {
+        for (int position = 0; position < REMINDER_OPTIONS.length; position++) {
+            if (REMINDER_OPTIONS[position] == reminderBefore) {
+                return position;
+            }
+        }
+        return -1;
+    }
+
+    private String readText(EditText field) {
+        return field.getText() == null ? "" : field.getText().toString().trim();
+    }
+
+    private String formatColor(int color) {
+        return String.format(Locale.US, "#%06X", color & 0xFFFFFF);
+    }
+
+    private void showMessage(int messageResource) {
+        Toast.makeText(this, messageResource, Toast.LENGTH_LONG).show();
+    }
+}

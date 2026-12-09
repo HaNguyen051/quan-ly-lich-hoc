@@ -21,6 +21,44 @@
     <string name="week_empty">Chưa có buổi học nào trong ngày này</string>
     <string name="action_add_subject">Thêm môn học</string>
 
+    <!-- ===== Form môn học / buổi học ===== -->
+    <string name="title_add_subject">Thêm môn học</string>
+    <string name="title_edit_schedule">Sửa buổi học</string>
+    <string name="section_subject_info">Thông tin môn học</string>
+    <string name="section_schedule_info">Thông tin buổi học</string>
+    <string name="hint_subject_name">Tên môn học</string>
+    <string name="hint_subject_teacher">Giảng viên</string>
+    <string name="hint_subject_color">Mã màu (ví dụ #1F7A6C)</string>
+    <string name="hint_subject_note">Ghi chú</string>
+    <string name="label_schedule_day">Thứ trong tuần</string>
+    <string name="hint_schedule_start_time">Giờ bắt đầu</string>
+    <string name="hint_schedule_end_time">Giờ kết thúc</string>
+    <string name="hint_schedule_room">Phòng học</string>
+    <string name="label_schedule_reminder">Nhắc trước</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="error_invalid_schedule_id">Mã buổi học không hợp lệ.</string>
+    <string name="error_schedule_not_found">Không tìm thấy buổi học cần sửa.</string>
+    <string name="error_subject_not_found">Không tìm thấy môn học của buổi này.</string>
+    <string name="error_invalid_schedule_data">Dữ liệu thứ hoặc thời gian nhắc không hợp lệ.</string>
+    <string name="info_save_deferred">Chức năng lưu sẽ được hoàn thiện ở giai đoạn 6B.</string>
+
+    <string-array name="schedule_day_labels">
+        <item>Thứ 2</item>
+        <item>Thứ 3</item>
+        <item>Thứ 4</item>
+        <item>Thứ 5</item>
+        <item>Thứ 6</item>
+        <item>Thứ 7</item>
+        <item>Chủ nhật</item>
+    </string-array>
+    <string-array name="schedule_reminder_labels">
+        <item>Tắt nhắc</item>
+        <item>5 phút trước</item>
+        <item>15 phút trước</item>
+        <item>30 phút trước</item>
+    </string-array>
+
     <!-- ===== Deadline ===== -->
     <string name="tab_assignments">Bài tập</string>
     <string name="tab_exams">Lịch thi</string>

@@ -32,11 +32,10 @@
             </intent-filter>
         </activity>
 
-        <!-- TODO (Hiếu): khai báo AddEditSubjectActivity khi tạo màn hình Thêm/Sửa môn học
         <activity
             android:name=".ui.activity.AddEditSubjectActivity"
-            android:exported="false" />
-        -->
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- ===== Receiver ===== -->
         <!-- Nhận báo thức từ AlarmManager, chỉ app mình gọi nên exported = false -->
