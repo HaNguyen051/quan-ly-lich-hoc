@@ -2,8 +2,10 @@ package com.example.quanlylichhoc.logic;
 
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.data.model.Subject;
+import com.example.quanlylichhoc.util.DateTimeUtils;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * LỚP XỬ LÝ: kiểm tra dữ liệu nhập và phát hiện trùng lịch (slide 5, nhóm 1).
@@ -26,6 +28,10 @@ import java.util.List;
  */
 public final class ScheduleValidator {
 
+    // README không quy định giới hạn tên môn; giới hạn hợp lý cho tên hiển thị là 100 ký tự.
+    private static final int MAX_SUBJECT_NAME_LENGTH = 100;
+    private static final Pattern TIME_PATTERN = Pattern.compile("[0-9]{2}:[0-9]{2}");
+
     private ScheduleValidator() {
     }
 
@@ -35,7 +41,18 @@ public final class ScheduleValidator {
      * @return null nếu hợp lệ, ngược lại là câu báo lỗi để hiện cho người dùng
      */
     public static String validateSubject(Subject subject) {
-        // TODO (Hiếu): kiểm tra tên môn không được rỗng, độ dài hợp lý...
+        if (subject == null) {
+            return "Thông tin môn học không hợp lệ.";
+        }
+
+        String name = subject.getName();
+        String trimmedName = name == null ? null : name.trim();
+        if (trimmedName == null || trimmedName.isEmpty()) {
+            return "Tên môn học không được để trống.";
+        }
+        if (trimmedName.length() > MAX_SUBJECT_NAME_LENGTH) {
+            return "Tên môn học không được vượt quá " + MAX_SUBJECT_NAME_LENGTH + " ký tự.";
+        }
         return null;
     }
 
@@ -45,11 +62,27 @@ public final class ScheduleValidator {
      * @return null nếu hợp lệ, ngược lại là câu báo lỗi để hiện cho người dùng
      */
     public static String validateSchedule(Schedule schedule) {
-        // TODO (Hiếu):
-        //  - dayOfWeek phải nằm trong 1..7
-        //  - startTime, endTime đúng định dạng "HH:mm" (dùng DateTimeUtils.timeToMinutes, trả -1 là sai)
-        //  - giờ kết thúc phải sau giờ bắt đầu
-        //  - remindBefore >= 0
+        if (schedule == null) {
+            return "Thông tin buổi học không hợp lệ.";
+        }
+        if (schedule.getDayOfWeek() < 1 || schedule.getDayOfWeek() > 7) {
+            return "Thứ trong tuần phải từ 1 đến 7.";
+        }
+
+        int startTime = parseTime(schedule.getStartTime());
+        int endTime = parseTime(schedule.getEndTime());
+        if (startTime < 0 || endTime < 0) {
+            return "Giờ bắt đầu hoặc kết thúc không đúng định dạng HH:mm.";
+        }
+        if (endTime <= startTime) {
+            return "Giờ kết thúc phải sau giờ bắt đầu.";
+        }
+
+        int remindBefore = schedule.getRemindBefore();
+        if (remindBefore != 0 && remindBefore != 5
+                && remindBefore != 15 && remindBefore != 30) {
+            return "Thời gian nhắc trước chỉ được là 0, 5, 15 hoặc 30 phút.";
+        }
         return null;
     }
 
@@ -61,10 +94,42 @@ public final class ScheduleValidator {
      * @return buổi học bị trùng đầu tiên, hoặc null nếu không trùng
      */
     public static Schedule findConflict(Schedule newSchedule, List<Schedule> sameDayList) {
-        // TODO (Hiếu):
-        //  - Bỏ qua chính nó khi đang sửa (cùng id)
-        //  - Hai khoảng [s1, e1) và [s2, e2) trùng nhau khi: s1 < e2 && s2 < e1
-        //    (đổi giờ sang phút bằng DateTimeUtils.timeToMinutes để so sánh)
+        if (newSchedule == null || sameDayList == null
+                || newSchedule.getDayOfWeek() < 1 || newSchedule.getDayOfWeek() > 7) {
+            return null;
+        }
+
+        int newStart = parseTime(newSchedule.getStartTime());
+        int newEnd = parseTime(newSchedule.getEndTime());
+        if (newStart < 0 || newEnd <= newStart) {
+            return null;
+        }
+
+        long newId = newSchedule.getId();
+        for (Schedule existing : sameDayList) {
+            if (existing == null || existing.getDayOfWeek() != newSchedule.getDayOfWeek()) {
+                continue;
+            }
+            if (newId > 0 && existing.getId() == newId) {
+                continue;
+            }
+
+            int existingStart = parseTime(existing.getStartTime());
+            int existingEnd = parseTime(existing.getEndTime());
+            if (existingStart < 0 || existingEnd <= existingStart) {
+                continue;
+            }
+            if (newStart < existingEnd && existingStart < newEnd) {
+                return existing;
+            }
+        }
         return null;
+    }
+
+    private static int parseTime(String time) {
+        if (time == null || !TIME_PATTERN.matcher(time).matches()) {
+            return -1;
+        }
+        return DateTimeUtils.timeToMinutes(time);
     }
 }
