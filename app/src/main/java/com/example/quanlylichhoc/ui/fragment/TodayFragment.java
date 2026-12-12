@@ -14,14 +14,13 @@ import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.AssignmentDao;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 
 import java.util.List;
 
 /**
  * Tab "Hôm nay": các buổi học của hôm nay + số deadline còn lại (màn hình ở slide 1).
- *
- * <p>Phần đọc dữ liệu đã chạy được; còn thiếu Adapter để hiện danh sách lên RecyclerView.</p>
  *
  * Phụ trách: Đào Trung Hiếu
  */
@@ -34,6 +33,7 @@ public class TodayFragment extends Fragment {
 
     private ScheduleDao scheduleDao;
     private AssignmentDao assignmentDao;
+    private ScheduleAdapter scheduleAdapter;
 
     public TodayFragment() {
         super(R.layout.fragment_today);
@@ -51,8 +51,18 @@ public class TodayFragment extends Fragment {
         scheduleDao = new ScheduleDao(requireContext());
         assignmentDao = new AssignmentDao(requireContext());
 
-        // TODO (Hiếu): tạo ui/adapter/ScheduleAdapter + res/layout/item_schedule.xml,
-        //  rồi rvSchedules.setAdapter(adapter);
+        scheduleAdapter = new ScheduleAdapter(new ScheduleAdapter.OnScheduleInteractionListener() {
+            @Override
+            public void onScheduleClick(Schedule schedule) {
+                // TODO (Hiếu): mở luồng chỉnh sửa buổi học ở giai đoạn sau.
+            }
+
+            @Override
+            public void onScheduleLongClick(Schedule schedule) {
+                // TODO (Hiếu): xác nhận và xử lý xóa buổi học ở giai đoạn sau.
+            }
+        });
+        rvSchedules.setAdapter(scheduleAdapter);
     }
 
     /** Tải lại dữ liệu mỗi lần quay lại màn hình (vd sau khi thêm môn học xong). */
@@ -65,11 +75,12 @@ public class TodayFragment extends Fragment {
     private void loadData() {
         List<Schedule> todaySchedules = scheduleDao.getByDay(DateTimeUtils.getTodayDayOfWeek());
         int pendingCount = assignmentDao.getPending().size();
+        boolean isEmpty = todaySchedules.isEmpty();
 
         tvDate.setText(DateTimeUtils.getTodayHeader());
         tvSummary.setText(getString(R.string.today_summary, todaySchedules.size(), pendingCount));
-        tvEmpty.setVisibility(todaySchedules.isEmpty() ? View.VISIBLE : View.GONE);
-
-        // TODO (Hiếu): adapter.setData(todaySchedules);
+        tvEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        rvSchedules.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        scheduleAdapter.setData(todaySchedules);
     }
 }
