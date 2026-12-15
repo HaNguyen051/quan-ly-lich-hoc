@@ -21,6 +21,7 @@ import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.data.model.Subject;
+import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.logic.ScheduleValidator;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.textfield.TextInputEditText;
@@ -352,7 +353,16 @@ public class AddEditSubjectActivity extends AppCompatActivity {
                 }
             }
 
-            showMessage(R.string.info_schedule_saved);
+            // Chỉ đặt báo thức sau khi CSDL đã xác nhận insert/update và schedule có ID.
+            ReminderScheduler.ScheduleResult reminderResult =
+                    ReminderScheduler.scheduleReminder(this, schedule);
+            if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+                showMessage(R.string.info_schedule_saved_exact_alarm_required);
+            } else if (reminderResult == ReminderScheduler.ScheduleResult.FAILED) {
+                showMessage(R.string.info_schedule_saved_reminder_failed);
+            } else {
+                showMessage(R.string.info_schedule_saved);
+            }
             setResult(RESULT_OK);
             finish();
         } catch (RuntimeException exception) {

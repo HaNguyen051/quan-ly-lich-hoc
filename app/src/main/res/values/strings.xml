@@ -54,6 +54,8 @@
     <string name="action_save_anyway">Tiếp tục lưu</string>
     <string name="error_schedule_save_failed">Không thể lưu buổi học. Vui lòng kiểm tra lại và thử lại.</string>
     <string name="info_schedule_saved">Đã lưu buổi học.</string>
+    <string name="info_schedule_saved_exact_alarm_required">Đã lưu buổi học, nhưng chưa đặt được nhắc vì ứng dụng chưa được cấp quyền báo thức chính xác. Hãy bật quyền trong Cài đặt.</string>
+    <string name="info_schedule_saved_reminder_failed">Đã lưu buổi học nhưng không thể đặt báo thức. Hãy kiểm tra lại trong Cài đặt.</string>
 
     <string-array name="schedule_day_labels">
         <item>Thứ 2</item>
@@ -77,7 +79,15 @@
     <string name="action_add_deadline">Thêm bài tập hoặc lịch thi</string>
 
     <!-- ===== Cài đặt ===== -->
-    <string name="settings_placeholder">Cài đặt nhắc lịch (đang phát triển)</string>
+    <string name="settings_notifications_title">Quyền thông báo</string>
+    <string name="settings_exact_alarm_title">Báo thức chính xác</string>
+    <string name="settings_permission_granted">Đã được cấp quyền.</string>
+    <string name="settings_permission_missing">Chưa được cấp quyền.</string>
+    <string name="settings_notification_permission_action">Cấp quyền thông báo</string>
+    <string name="settings_exact_alarm_permission_action">Mở cài đặt báo thức chính xác</string>
+    <string name="settings_reschedule_action">Đặt lại tất cả lịch nhắc</string>
+    <string name="settings_open_failed">Không thể mở trang cài đặt quyền trên thiết bị này.</string>
+    <string name="settings_reschedule_summary">Đã đặt: %1$d · Đã tắt: %2$d · Cần quyền exact alarm: %3$d · Lỗi: %4$d</string>
 
     <!-- ===== Thông báo ===== -->
     <string name="notification_channel_name">Nhắc lịch học</string>

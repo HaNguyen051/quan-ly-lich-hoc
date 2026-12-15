@@ -51,7 +51,10 @@ public class ScheduleDao {
                 Schedules.ID + " = ?", new String[]{String.valueOf(schedule.getId())});
     }
 
-    /** Xóa buổi học theo id. Nhớ hủy báo thức trước khi xóa. */
+    /**
+     * Xóa buổi học theo id. Nếu xóa thành công, caller cần gọi
+     * ReminderScheduler.cancelReminder(context, id) để hủy báo thức tương ứng.
+     */
     public int delete(long id) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(Schedules.TABLE, Schedules.ID + " = ?", new String[]{String.valueOf(id)});

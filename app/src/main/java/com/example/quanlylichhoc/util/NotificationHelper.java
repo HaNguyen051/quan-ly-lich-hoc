@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -27,6 +28,8 @@ import com.example.quanlylichhoc.ui.activity.MainActivity;
  * </pre>
  */
 public final class NotificationHelper {
+
+    private static final String TAG = "NotificationHelper";
 
     /** Id kênh thông báo nhắc lịch, dùng khi tạo NotificationCompat.Builder. */
     public static final String CHANNEL_REMINDER = "reminder_channel";
@@ -84,7 +87,8 @@ public final class NotificationHelper {
         try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build());
         } catch (SecurityException e) {
-            // Quyền bị thu hồi đúng lúc này, bỏ qua
+            // Quyền có thể bị thu hồi sau lần kiểm tra; ghi log để lỗi không bị ẩn.
+            Log.w(TAG, "Notification permission was revoked before posting.", e);
         }
     }
 }

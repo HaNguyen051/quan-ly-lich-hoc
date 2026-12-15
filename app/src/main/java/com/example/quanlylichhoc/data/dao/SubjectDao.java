@@ -48,7 +48,8 @@ public class SubjectDao {
     /**
      * Xóa môn học theo id.
      * Lịch học, lịch thi, bài tập của môn này cũng bị xóa theo (ON DELETE CASCADE).
-     * Nhớ hủy báo thức của các buổi học trước khi xóa (ReminderScheduler.cancelReminder).
+     * Caller cần lưu các ID buổi học trước khi xóa, rồi hủy báo thức của chúng
+     * sau khi thao tác xóa môn học thành công.
      */
     public int delete(long id) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
