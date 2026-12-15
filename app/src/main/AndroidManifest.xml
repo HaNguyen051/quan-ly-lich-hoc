@@ -37,6 +37,16 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ui.activity.AddEditAssignmentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.activity.AddEditExamActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- ===== Receiver ===== -->
         <!-- Nhận báo thức từ AlarmManager, chỉ app mình gọi nên exported = false -->
         <receiver

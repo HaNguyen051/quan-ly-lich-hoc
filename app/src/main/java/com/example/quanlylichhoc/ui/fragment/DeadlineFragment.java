@@ -1,7 +1,9 @@
 package com.example.quanlylichhoc.ui.fragment;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,8 +14,17 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.AssignmentDao;
 import com.example.quanlylichhoc.data.dao.ExamDao;
+import com.example.quanlylichhoc.data.model.Assignment;
+import com.example.quanlylichhoc.data.model.Exam;
+import com.example.quanlylichhoc.ui.activity.AddEditAssignmentActivity;
+import com.example.quanlylichhoc.ui.activity.AddEditExamActivity;
+import com.example.quanlylichhoc.ui.adapter.AssignmentAdapter;
+import com.example.quanlylichhoc.ui.adapter.ExamAdapter;
+import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
+import java.util.List;
 
 /**
  * Tab "Deadline": 2 mục Bài tập / Lịch thi (màn hình 3 ở slide 9).
@@ -27,6 +38,8 @@ public class DeadlineFragment extends Fragment {
     private RecyclerView rvItems;
     private AssignmentDao assignmentDao;
     private ExamDao examDao;
+    private AssignmentAdapter assignmentAdapter;
+    private ExamAdapter examAdapter;
 
     /** true = đang xem Bài tập, false = đang xem Lịch thi. */
     private boolean showingAssignments = true;
@@ -38,29 +51,90 @@ public class DeadlineFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // Khởi tạo DAO để đọc / cập nhật dữ liệu từ SQLite (không viết SQL trực tiếp trong Fragment)
         assignmentDao = new AssignmentDao(requireContext());
         examDao = new ExamDao(requireContext());
 
+        // Cấu hình RecyclerView hiển thị danh sách theo chiều dọc
         rvItems = view.findViewById(R.id.rv_deadline_items);
         rvItems.setLayoutManager(new LinearLayoutManager(requireContext()));
 
+        // Khởi tạo Adapter cho danh sách bài tập và lắng nghe thao tác của người dùng
+        assignmentAdapter = new AssignmentAdapter(new AssignmentAdapter.OnAssignmentActionListener() {
+            @Override
+            public void onCheckedChanged(Assignment assignment, boolean isChecked) {
+                // Cập nhật trạng thái hoàn thành (0/1) vào bảng assignments
+                assignmentDao.setDone(assignment.getId(), isChecked);
+                // Tải lại danh sách để các bài chưa xong/đã xong sắp xếp lại đúng thứ tự
+                loadData();
+            }
+
+            @Override
+            public void onItemClick(Assignment assignment) {
+                // Tạm thời báo tên bài tập; bước form sửa bài tập sẽ mở màn hình chỉnh sửa tại đây
+                //Toast.makeText(requireContext(), assignment.getTitle(), Toast.LENGTH_SHORT).show();
+                // Mở form sửa bài tập và truyền theo ID của bài tập được bấm
+                Intent intent = new Intent(requireContext(), AddEditAssignmentActivity.class);
+                intent.putExtra(AddEditAssignmentActivity.EXTRA_ASSIGNMENT_ID, assignment.getId());
+                startActivity(intent);
+            }
+        });
+
+        // Khởi tạo Adapter cho danh sách Lịch thi và mở form sửa khi bấm vào dòng
+        examAdapter = new ExamAdapter(exam -> {
+            Intent intent = new Intent(requireContext(), AddEditExamActivity.class);
+            intent.putExtra(AddEditExamActivity.EXTRA_EXAM_ID, exam.getId());
+            startActivity(intent);
+        });
+
+        // Gắn sẵn adapter bài tập mặc định khi mở tab
+        rvItems.setAdapter(assignmentAdapter);
+
+        // Xử lý nút chuyển qua lại giữa "Bài tập" và "Lịch thi"
         MaterialButtonToggleGroup toggle = view.findViewById(R.id.toggle_deadline_type);
         toggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            // Chỉ xử lý khi nút được chọn (bỏ qua sự kiện bỏ chọn của nút cũ)
             if (!isChecked) return;
-            showingAssignments = (checkedId == R.id.btn_tab_assignments);
+            //showingAssignments = (checkedId == R.id.btn_tab_assignments);
+            //loadData();
+            // Theo quy ước nhóm: dùng if / else if thay vì switch với R.id.*
+            if (checkedId == R.id.btn_tab_assignments) {
+                showingAssignments = true;
+                rvItems.setAdapter(assignmentAdapter);
+            } else if (checkedId == R.id.btn_tab_exams) {
+                showingAssignments = false;
+                // TODO (Vỹ): gắn examAdapter ở bước làm Lịch thi
+                rvItems.setAdapter(examAdapter);
+            }
             loadData();
         });
 
+        // Nút + để thêm mới bài tập hoặc lịch thi tùy theo mục đang chọn
         FloatingActionButton fabAdd = view.findViewById(R.id.fab_add_deadline);
         fabAdd.setOnClickListener(v -> {
             // TODO (Vỹ): showingAssignments ? mở form thêm bài tập : mở form thêm lịch thi
             //  (có thể dùng Dialog hoặc Activity mới trong ui.activity)
+            if (showingAssignments) {
+                // TODO (Vỹ): mở form thêm bài tập mới ở bước form
+                //Toast.makeText(requireContext(), "Mở form thêm bài tập", Toast.LENGTH_SHORT).show();
+                // Mở form thêm bài tập mới (không truyền EXTRA_ASSIGNMENT_ID)
+                Intent intent = new Intent(requireContext(), AddEditAssignmentActivity.class);
+                startActivity(intent);
+            } else {
+                // TODO (Vỹ): mở form thêm lịch thi mới ở bước form
+                //Toast.makeText(requireContext(), "Mở form thêm lịch thi", Toast.LENGTH_SHORT).show();
+                // Mở form thêm lịch thi mới (không truyền EXTRA_EXAM_ID)
+                Intent intent = new Intent(requireContext(), AddEditExamActivity.class);
+                startActivity(intent);
+            }
         });
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        // Luôn tải lại dữ liệu khi quay về màn hình để cập nhật thay đổi mới nhất
         loadData();
     }
 
@@ -69,8 +143,14 @@ public class DeadlineFragment extends Fragment {
             // TODO (Vỹ): assignmentAdapter.setData(assignmentDao.getAll());
             //  - checkbox đánh dấu xong: assignmentDao.setDone(id, checked) rồi loadData()
             //  - hiện "Còn X ngày" bằng cách so deadline với DateTimeUtils.now()
+            // Lấy toàn bộ bài tập (chưa hoàn thành lên trước, hạn gần nhất lên trước)
+            List<Assignment> assignments = assignmentDao.getAll();
+            assignmentAdapter.setData(assignments);
         } else {
             // TODO (Vỹ): examAdapter.setData(examDao.getUpcoming(DateTimeUtils.today()));
+            // Tải các lịch thi từ ngày hôm nay trở đi theo đúng định dạng "yyyy-MM-dd"
+            List<Exam> exams = examDao.getUpcoming(DateTimeUtils.today());
+            examAdapter.setData(exams);
         }
     }
 }
