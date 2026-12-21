@@ -19,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
+import com.example.quanlylichhoc.data.dao.SubjectScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.data.model.Subject;
 import com.example.quanlylichhoc.logic.ScheduleValidator;
@@ -61,6 +62,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
 
     private ScheduleDao scheduleDao;
     private SubjectDao subjectDao;
+    private SubjectScheduleDao subjectScheduleDao;
     private Schedule scheduleBeingEdited;
     private Subject subjectBeingEdited;
     private Subject selectedExistingSubject;
@@ -77,6 +79,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         bindViews();
         scheduleDao = new ScheduleDao(this);
         subjectDao = new SubjectDao(this);
+        subjectScheduleDao = new SubjectScheduleDao(this);
         setupListeners();
 
         if (getIntent().hasExtra(EXTRA_SCHEDULE_ID)) {
@@ -296,11 +299,6 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             return;
         }
 
-        if (isCreatingSubject) {
-            showSaveError(R.string.error_subject_schedule_transaction_unavailable);
-            return;
-        }
-
         Schedule conflict;
         try {
             conflict = ScheduleValidator.findConflict(
@@ -338,7 +336,20 @@ public class AddEditSubjectActivity extends AppCompatActivity {
 
     private void persistSchedule(Schedule schedule) {
         try {
-            if (scheduleBeingEdited != null) {
+            if (scheduleBeingEdited == null && !isExistingSubjectMode) {
+                Subject subject = getSelectedSubject();
+                SubjectScheduleDao.Result result = subjectScheduleDao
+                        .insertSubjectWithSchedule(subject, schedule);
+                if (!result.isSuccess()) {
+                    Log.e(TAG, "Failed to save subject and schedule: "
+                            + result.getErrorCode(), result.getCause());
+                    showSaveError(result.getErrorCode()
+                            == SubjectScheduleDao.ErrorCode.INVALID_ARGUMENT
+                            ? R.string.error_invalid_subject_schedule
+                            : R.string.error_subject_schedule_save_failed);
+                    return;
+                }
+            } else if (scheduleBeingEdited != null) {
                 int updatedRows = scheduleDao.update(schedule);
                 if (updatedRows != 1) {
                     showSaveError(R.string.error_schedule_save_failed);

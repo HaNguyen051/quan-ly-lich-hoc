@@ -33,9 +33,14 @@ public class SubjectDao {
     /** Thêm môn học mới. Trả về id vừa tạo, hoặc -1 nếu lỗi. */
     public long insert(Subject subject) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        long id = db.insert(Subjects.TABLE, null, toContentValues(subject));
+        long id = insert(db, subject);
         subject.setId(id);
         return id;
+    }
+
+    /** Inserts using a caller-owned database handle; does not mutate the model. */
+    long insert(SQLiteDatabase db, Subject subject) {
+        return db.insert(Subjects.TABLE, null, toContentValues(subject));
     }
 
     /** Cập nhật môn học theo id. Trả về số dòng bị sửa (1 = thành công). */
@@ -79,7 +84,7 @@ public class SubjectDao {
 
     // ===================== Chuyển đổi Model <-> CSDL =====================
 
-    private ContentValues toContentValues(Subject s) {
+    ContentValues toContentValues(Subject s) {
         ContentValues v = new ContentValues();
         v.put(Subjects.NAME, s.getName());
         v.put(Subjects.TEACHER, s.getTeacher());

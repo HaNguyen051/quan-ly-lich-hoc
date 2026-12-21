@@ -39,9 +39,14 @@ public class ScheduleDao {
     /** Thêm buổi học mới. Trả về id vừa tạo, hoặc -1 nếu lỗi. */
     public long insert(Schedule schedule) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        long id = db.insert(Schedules.TABLE, null, toContentValues(schedule));
+        long id = insert(db, schedule);
         schedule.setId(id);
         return id;
+    }
+
+    /** Inserts using a caller-owned database handle; does not mutate the model. */
+    long insert(SQLiteDatabase db, Schedule schedule) {
+        return db.insert(Schedules.TABLE, null, toContentValues(schedule));
     }
 
     /** Cập nhật buổi học theo id. Trả về số dòng bị sửa (1 = thành công). */
@@ -95,7 +100,7 @@ public class ScheduleDao {
         return result;
     }
 
-    private ContentValues toContentValues(Schedule s) {
+    ContentValues toContentValues(Schedule s) {
         ContentValues v = new ContentValues();
         v.put(Schedules.SUBJECT_ID, s.getSubjectId());
         v.put(Schedules.DAY_OF_WEEK, s.getDayOfWeek());
