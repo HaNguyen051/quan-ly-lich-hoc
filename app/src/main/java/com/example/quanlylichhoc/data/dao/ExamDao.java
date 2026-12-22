@@ -65,6 +65,11 @@ public class ExamDao {
         return query("");
     }
 
+    /** Lấy các lịch thi của một môn. */
+    public List<Exam> getBySubject(long subjectId) {
+        return query(" WHERE e." + Exams.SUBJECT_ID + " = ?", String.valueOf(subjectId));
+    }
+
     /**
      * Lấy các lịch thi từ ngày fromDate trở đi (dùng cho mục "Lịch thi sắp tới").
      *
@@ -72,6 +77,19 @@ public class ExamDao {
      */
     public List<Exam> getUpcoming(String fromDate) {
         return query(" WHERE e." + Exams.EXAM_DATE + " >= ?", fromDate);
+    }
+
+    /** Đếm số lịch thi của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Exams.TABLE
+                + " WHERE " + Exams.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Exam count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
     }
 
     // ===================== Hàm phụ =====================

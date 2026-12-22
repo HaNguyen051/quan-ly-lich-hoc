@@ -39,19 +39,32 @@ public class ScheduleDao {
     /** Thêm buổi học mới. Trả về id vừa tạo, hoặc -1 nếu lỗi. */
     public long insert(Schedule schedule) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        long id = db.insert(Schedules.TABLE, null, toContentValues(schedule));
+        long id = insert(db, schedule);
         schedule.setId(id);
         return id;
+    }
+
+    /** Inserts using a caller-owned database handle; does not mutate the model. */
+    long insert(SQLiteDatabase db, Schedule schedule) {
+        return db.insert(Schedules.TABLE, null, toContentValues(schedule));
     }
 
     /** Cập nhật buổi học theo id. Trả về số dòng bị sửa (1 = thành công). */
     public int update(Schedule schedule) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return update(db, schedule);
+    }
+
+    /** Updates using a caller-owned database handle. */
+    int update(SQLiteDatabase db, Schedule schedule) {
         return db.update(Schedules.TABLE, toContentValues(schedule),
                 Schedules.ID + " = ?", new String[]{String.valueOf(schedule.getId())});
     }
 
-    /** Xóa buổi học theo id. Nhớ hủy báo thức trước khi xóa. */
+    /**
+     * Xóa buổi học theo id. Nếu xóa thành công, caller cần gọi
+     * ReminderScheduler.cancelReminder(context, id) để hủy báo thức tương ứng.
+     */
     public int delete(long id) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(Schedules.TABLE, Schedules.ID + " = ?", new String[]{String.valueOf(id)});
@@ -82,6 +95,19 @@ public class ScheduleDao {
         return query(" WHERE s." + Schedules.SUBJECT_ID + " = ?", String.valueOf(subjectId));
     }
 
+    /** Đếm số buổi học của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Schedules.TABLE
+                + " WHERE " + Schedules.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Schedule count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
+    }
+
     // ===================== Hàm phụ =====================
 
     private List<Schedule> query(String where, String... args) {
@@ -95,7 +121,7 @@ public class ScheduleDao {
         return result;
     }
 
-    private ContentValues toContentValues(Schedule s) {
+    ContentValues toContentValues(Schedule s) {
         ContentValues v = new ContentValues();
         v.put(Schedules.SUBJECT_ID, s.getSubjectId());
         v.put(Schedules.DAY_OF_WEEK, s.getDayOfWeek());

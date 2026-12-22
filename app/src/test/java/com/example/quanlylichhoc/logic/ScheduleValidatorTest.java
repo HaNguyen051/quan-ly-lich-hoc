@@ -8,9 +8,11 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class ScheduleValidatorTest {
 
@@ -28,6 +30,16 @@ public class ScheduleValidatorTest {
                 new Subject(repeat('M', 100), null, null, null)));
         assertNotNull(ScheduleValidator.validateSubject(
                 new Subject(repeat('M', 101), null, null, null)));
+    }
+
+    @Test
+    public void isValidSubjectColorAcceptsSixDigitHexAndRejectsInvalidValues() {
+        assertTrue(ScheduleValidator.isValidSubjectColor("#1F7A6C"));
+        assertTrue(ScheduleValidator.isValidSubjectColor(" #abcdef "));
+        assertFalse(ScheduleValidator.isValidSubjectColor(null));
+        assertFalse(ScheduleValidator.isValidSubjectColor(""));
+        assertFalse(ScheduleValidator.isValidSubjectColor("#1F7A6"));
+        assertFalse(ScheduleValidator.isValidSubjectColor("#GG7A6C"));
     }
 
     @Test
@@ -86,6 +98,24 @@ public class ScheduleValidatorTest {
     }
 
     @Test
+    public void findConflictAllowsSchedulesTouchingAtEndTime() {
+        Schedule newSchedule = schedule(2, "08:00", "09:30", 0);
+        Schedule nextSchedule = schedule(2, "09:30", "10:30", 0);
+
+        assertNull(ScheduleValidator.findConflict(
+                newSchedule, Collections.singletonList(nextSchedule)));
+    }
+
+    @Test
+    public void findConflictIgnoresOverlappingScheduleOnAnotherDay() {
+        Schedule newSchedule = schedule(2, "09:00", "10:00", 0);
+        Schedule anotherDay = schedule(3, "09:15", "09:45", 0);
+
+        assertNull(ScheduleValidator.findConflict(
+                newSchedule, Collections.singletonList(anotherDay)));
+    }
+
+    @Test
     public void findConflictSkipsSamePersistedScheduleBeingEdited() {
         Schedule newSchedule = schedule(2, "09:30", "10:30", 0);
         newSchedule.setId(42);
@@ -94,6 +124,47 @@ public class ScheduleValidatorTest {
 
         assertNull(ScheduleValidator.findConflict(
                 newSchedule, Collections.singletonList(existingCopy)));
+    }
+
+    @Test
+    public void findConflictDoesNotReportTheScheduleBeingEdited() {
+        Schedule editedSchedule = schedule(2, "09:00", "10:00", 0);
+        editedSchedule.setId(24);
+        Schedule sameStoredSchedule = schedule(2, "09:00", "10:00", 0);
+        sameStoredSchedule.setId(24);
+
+        assertNull(ScheduleValidator.findConflict(
+                editedSchedule, Collections.singletonList(sameStoredSchedule)));
+    }
+
+    @Test
+    public void validateScheduleRejectsEndTimeEarlierThanStartTime() {
+        assertNotNull(ScheduleValidator.validateSchedule(
+                schedule(2, "09:30", "09:29", 0)));
+    }
+
+    @Test
+    public void validateScheduleRejectsEndTimeEqualToStartTime() {
+        assertNotNull(ScheduleValidator.validateSchedule(
+                schedule(2, "09:30", "09:30", 0)));
+    }
+
+    @Test
+    public void validateSubjectRejectsEmptyName() {
+        assertNotNull(ScheduleValidator.validateSubject(
+                new Subject("", null, null, null)));
+    }
+
+    @Test
+    public void validateSubjectRejectsWhitespaceOnlyName() {
+        assertNotNull(ScheduleValidator.validateSubject(
+                new Subject(" \t\n ", null, null, null)));
+    }
+
+    @Test
+    public void validateScheduleRejectsMalformedTimeFormat() {
+        assertNotNull(ScheduleValidator.validateSchedule(
+                schedule(2, "9:30", "10:30", 0)));
     }
 
     @Test

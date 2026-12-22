@@ -33,14 +33,24 @@ public class SubjectDao {
     /** Thêm môn học mới. Trả về id vừa tạo, hoặc -1 nếu lỗi. */
     public long insert(Subject subject) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        long id = db.insert(Subjects.TABLE, null, toContentValues(subject));
+        long id = insert(db, subject);
         subject.setId(id);
         return id;
+    }
+
+    /** Inserts using a caller-owned database handle; does not mutate the model. */
+    long insert(SQLiteDatabase db, Subject subject) {
+        return db.insert(Subjects.TABLE, null, toContentValues(subject));
     }
 
     /** Cập nhật môn học theo id. Trả về số dòng bị sửa (1 = thành công). */
     public int update(Subject subject) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return update(db, subject);
+    }
+
+    /** Updates using a caller-owned database handle. */
+    int update(SQLiteDatabase db, Subject subject) {
         return db.update(Subjects.TABLE, toContentValues(subject),
                 Subjects.ID + " = ?", new String[]{String.valueOf(subject.getId())});
     }
@@ -48,7 +58,8 @@ public class SubjectDao {
     /**
      * Xóa môn học theo id.
      * Lịch học, lịch thi, bài tập của môn này cũng bị xóa theo (ON DELETE CASCADE).
-     * Nhớ hủy báo thức của các buổi học trước khi xóa (ReminderScheduler.cancelReminder).
+     * Caller cần lưu các ID buổi học trước khi xóa, rồi hủy báo thức của chúng
+     * sau khi thao tác xóa môn học thành công.
      */
     public int delete(long id) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
@@ -79,7 +90,7 @@ public class SubjectDao {
 
     // ===================== Chuyển đổi Model <-> CSDL =====================
 
-    private ContentValues toContentValues(Subject s) {
+    ContentValues toContentValues(Subject s) {
         ContentValues v = new ContentValues();
         v.put(Subjects.NAME, s.getName());
         v.put(Subjects.TEACHER, s.getTeacher());

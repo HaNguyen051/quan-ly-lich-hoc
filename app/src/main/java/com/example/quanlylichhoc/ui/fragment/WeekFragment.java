@@ -1,5 +1,6 @@
 package com.example.quanlylichhoc.ui.fragment;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -17,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.ui.activity.AddEditSubjectActivity;
+import com.example.quanlylichhoc.ui.activity.MainActivity;
 import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -63,23 +66,26 @@ public class WeekFragment extends Fragment {
         scheduleAdapter = new ScheduleAdapter(new ScheduleAdapter.OnScheduleInteractionListener() {
             @Override
             public void onScheduleClick(Schedule schedule) {
-                // TODO (Hiếu): mở luồng chỉnh sửa buổi học ở giai đoạn sau.
+                ScheduleActionHelper.openEditor(WeekFragment.this, schedule);
             }
 
             @Override
             public void onScheduleLongClick(Schedule schedule) {
-                // TODO (Hiếu): xác nhận và xử lý xóa buổi học ở giai đoạn sau.
+                // Adapter đã vào chế độ chọn và đánh dấu buổi học được nhấn giữ.
+            }
+
+            @Override
+            public void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                           int totalCount, boolean allSelected) {
+                updateSelectionActions(selectionMode, selectedCount, totalCount, allSelected);
             }
         });
         rvSchedules.setAdapter(scheduleAdapter);
 
         FloatingActionButton fabAdd = view.findViewById(R.id.fab_add_subject);
-        fabAdd.setOnClickListener(v -> {
-            // TODO (Hiếu): mở màn Thêm môn học
-            //  startActivity(new Intent(requireContext(), AddEditSubjectActivity.class));
-        });
+        fabAdd.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AddEditSubjectActivity.class)));
 
-        // TODO (Hiếu): hoàn thiện luồng sửa/xóa buổi học ở giai đoạn sau.
     }
 
     @Override
@@ -117,6 +123,7 @@ public class WeekFragment extends Fragment {
             dayButtons.add(dayButton);
 
             dayButton.setOnClickListener(button -> {
+                scheduleAdapter.setSelectionMode(false);
                 selectedDay = day;
                 updateDayButtonStates();
                 loadData();
@@ -164,5 +171,39 @@ public class WeekFragment extends Fragment {
         layoutParams.topMargin = marginTop;
         emptyView.setLayoutParams(layoutParams);
         return emptyView;
+    }
+
+    private void updateSelectionActions(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        if (!(getActivity() instanceof MainActivity)) {
+            return;
+        }
+        MainActivity activity = (MainActivity) getActivity();
+        if (!selectionMode) {
+            activity.hideSelectionActions();
+            return;
+        }
+        activity.showSelectionActions(selectedCount, totalCount, allSelected,
+                new MainActivity.SelectionActionsListener() {
+                    @Override
+                    public void onSelectAll(boolean selected) {
+                        scheduleAdapter.setAllSelected(selected);
+                    }
+
+                    @Override
+                    public void onDeleteSelected() {
+                        ScheduleActionHelper.showBulkDeleteConfirmation(
+                                WeekFragment.this, scheduleAdapter.getSelectedSchedules(),
+                                scheduleDao, () -> {
+                                    scheduleAdapter.setSelectionMode(false);
+                                    loadData();
+                                });
+                    }
+
+                    @Override
+                    public void onCancelSelection() {
+                        scheduleAdapter.setSelectionMode(false);
+                    }
+                });
     }
 }

@@ -74,9 +74,27 @@ public class AssignmentDao {
         return query("");
     }
 
+    /** Lấy các bài tập của một môn. */
+    public List<Assignment> getBySubject(long subjectId) {
+        return query(" WHERE a." + Assignments.SUBJECT_ID + " = ?", String.valueOf(subjectId));
+    }
+
     /** Lấy các bài tập chưa hoàn thành. */
     public List<Assignment> getPending() {
         return query(" WHERE a." + Assignments.IS_DONE + " = 0");
+    }
+
+    /** Đếm số bài tập của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Assignments.TABLE
+                + " WHERE " + Assignments.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Assignment count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
     }
 
     // ===================== Hàm phụ =====================
