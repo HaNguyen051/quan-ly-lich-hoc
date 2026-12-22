@@ -35,6 +35,8 @@
     <string name="hint_subject_teacher">Giảng viên</string>
     <string name="hint_subject_color">Mã màu (ví dụ #1F7A6C)</string>
     <string name="hint_subject_note">Ghi chú</string>
+    <string name="info_subject_changes_apply_all_schedules">Thay đổi thông tin môn học áp dụng cho tất cả buổi học của môn này.</string>
+    <string name="error_invalid_subject_color">Mã màu phải có dạng #RRGGBB, ví dụ #1F7A6C.</string>
     <string name="label_schedule_day">Thứ trong tuần</string>
     <string name="hint_schedule_start_time">Giờ bắt đầu</string>
     <string name="hint_schedule_end_time">Giờ kết thúc</string>
@@ -49,6 +51,7 @@
     <string name="info_save_deferred">Chức năng lưu sẽ được hoàn thiện ở giai đoạn 6B.</string>
     <string name="error_invalid_subject_schedule">Dữ liệu môn học hoặc buổi học không hợp lệ.</string>
     <string name="error_subject_schedule_save_failed">Không thể lưu môn học và buổi học. Vui lòng kiểm tra lại và thử lại.</string>
+    <string name="error_subject_schedule_update_failed">Không thể cập nhật môn học và buổi học. Vui lòng thử lại.</string>
     <string name="title_schedule_conflict">Lịch học bị trùng</string>
     <string name="message_schedule_conflict">Buổi học %1$s (%2$s–%3$s) đang trùng thời gian. Bạn muốn quay lại chỉnh sửa hay tiếp tục lưu?</string>
     <string name="action_edit_again">Quay lại chỉnh sửa</string>

@@ -31,6 +31,7 @@ public final class ScheduleValidator {
     // README không quy định giới hạn tên môn; giới hạn hợp lý cho tên hiển thị là 100 ký tự.
     private static final int MAX_SUBJECT_NAME_LENGTH = 100;
     private static final Pattern TIME_PATTERN = Pattern.compile("[0-9]{2}:[0-9]{2}");
+    private static final Pattern SUBJECT_COLOR_PATTERN = Pattern.compile("#[0-9A-Fa-f]{6}");
 
     private ScheduleValidator() {
     }
@@ -54,6 +55,11 @@ public final class ScheduleValidator {
             return "Tên môn học không được vượt quá " + MAX_SUBJECT_NAME_LENGTH + " ký tự.";
         }
         return null;
+    }
+
+    /** Mã màu môn học phải ở dạng #RRGGBB. */
+    public static boolean isValidSubjectColor(String color) {
+        return color != null && SUBJECT_COLOR_PATTERN.matcher(color.trim()).matches();
     }
 
     /**

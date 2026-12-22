@@ -46,6 +46,11 @@ public class SubjectDao {
     /** Cập nhật môn học theo id. Trả về số dòng bị sửa (1 = thành công). */
     public int update(Subject subject) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return update(db, subject);
+    }
+
+    /** Updates using a caller-owned database handle. */
+    int update(SQLiteDatabase db, Subject subject) {
         return db.update(Subjects.TABLE, toContentValues(subject),
                 Subjects.ID + " = ?", new String[]{String.valueOf(subject.getId())});
     }

@@ -52,6 +52,11 @@ public class ScheduleDao {
     /** Cập nhật buổi học theo id. Trả về số dòng bị sửa (1 = thành công). */
     public int update(Schedule schedule) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return update(db, schedule);
+    }
+
+    /** Updates using a caller-owned database handle. */
+    int update(SQLiteDatabase db, Schedule schedule) {
         return db.update(Schedules.TABLE, toContentValues(schedule),
                 Schedules.ID + " = ?", new String[]{String.valueOf(schedule.getId())});
     }

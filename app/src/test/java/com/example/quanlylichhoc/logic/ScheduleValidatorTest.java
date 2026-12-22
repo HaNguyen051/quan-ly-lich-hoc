@@ -8,9 +8,11 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class ScheduleValidatorTest {
 
@@ -28,6 +30,16 @@ public class ScheduleValidatorTest {
                 new Subject(repeat('M', 100), null, null, null)));
         assertNotNull(ScheduleValidator.validateSubject(
                 new Subject(repeat('M', 101), null, null, null)));
+    }
+
+    @Test
+    public void isValidSubjectColorAcceptsSixDigitHexAndRejectsInvalidValues() {
+        assertTrue(ScheduleValidator.isValidSubjectColor("#1F7A6C"));
+        assertTrue(ScheduleValidator.isValidSubjectColor(" #abcdef "));
+        assertFalse(ScheduleValidator.isValidSubjectColor(null));
+        assertFalse(ScheduleValidator.isValidSubjectColor(""));
+        assertFalse(ScheduleValidator.isValidSubjectColor("#1F7A6"));
+        assertFalse(ScheduleValidator.isValidSubjectColor("#GG7A6C"));
     }
 
     @Test

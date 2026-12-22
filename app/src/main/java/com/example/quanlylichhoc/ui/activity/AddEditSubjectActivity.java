@@ -46,6 +46,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private static final int[] REMINDER_OPTIONS = {0, 5, 15, 30};
 
     private TextView activityTitle;
+    private TextView subjectEditNote;
     private View saveButton;
     private TextInputEditText subjectName;
     private TextInputEditText subjectTeacher;
@@ -98,6 +99,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
 
     private void bindViews() {
         activityTitle = findViewById(R.id.tv_activity_title);
+        subjectEditNote = findViewById(R.id.tv_subject_edit_note);
         saveButton = findViewById(R.id.btn_save);
         subjectName = findViewById(R.id.et_subject_name);
         subjectTeacher = findViewById(R.id.et_subject_teacher);
@@ -249,7 +251,8 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         subjectMode.setVisibility(View.GONE);
         existingSubjectPicker.setVisibility(View.GONE);
         noExistingSubjectsMessage.setVisibility(View.GONE);
-        setSubjectFieldsReadOnly(true);
+        subjectEditNote.setVisibility(View.VISIBLE);
+        setSubjectFieldsReadOnly(false);
         displaySubject(subjectBeingEdited);
         scheduleDay.setSelection(dayPosition);
         scheduleStartTime.setText(scheduleBeingEdited.getStartTime());
@@ -271,11 +274,22 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         }
 
         boolean isCreatingSubject = scheduleBeingEdited == null && !isExistingSubjectMode;
-        if (isCreatingSubject) {
+        boolean isEditingSchedule = scheduleBeingEdited != null;
+        if (isEditingSchedule) {
+            subjectBeingEdited.setName(readText(subjectName));
+            subjectBeingEdited.setTeacher(readText(subjectTeacher));
+            subjectBeingEdited.setColor(readText(subjectColor));
+            subjectBeingEdited.setNote(readText(subjectNote));
+        }
+        if (isCreatingSubject || isEditingSchedule) {
             subject.setName(subject.getName() == null ? "" : subject.getName().trim());
             String subjectError = ScheduleValidator.validateSubject(subject);
             if (subjectError != null) {
                 showSaveError(subjectError);
+                return;
+            }
+            if (!ScheduleValidator.isValidSubjectColor(subject.getColor())) {
+                showSaveError(R.string.error_invalid_subject_color);
                 return;
             }
         }
@@ -351,9 +365,15 @@ public class AddEditSubjectActivity extends AppCompatActivity {
                     return;
                 }
             } else if (scheduleBeingEdited != null) {
-                int updatedRows = scheduleDao.update(schedule);
-                if (updatedRows != 1) {
-                    showSaveError(R.string.error_schedule_save_failed);
+                SubjectScheduleDao.Result result = subjectScheduleDao
+                        .updateSubjectAndSchedule(getSelectedSubject(), schedule);
+                if (!result.isSuccess()) {
+                    Log.e(TAG, "Failed to update subject and schedule: "
+                            + result.getErrorCode(), result.getCause());
+                    showSaveError(result.getErrorCode()
+                            == SubjectScheduleDao.ErrorCode.INVALID_ARGUMENT
+                            ? R.string.error_invalid_subject_schedule
+                            : R.string.error_subject_schedule_update_failed);
                     return;
                 }
             } else {

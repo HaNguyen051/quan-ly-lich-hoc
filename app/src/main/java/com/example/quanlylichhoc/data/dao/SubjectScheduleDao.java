@@ -17,6 +17,8 @@ public class SubjectScheduleDao {
         SUCCESS,
         SUBJECT_INSERT_FAILED,
         SCHEDULE_INSERT_FAILED,
+        SUBJECT_UPDATE_FAILED,
+        SCHEDULE_UPDATE_FAILED,
         DATABASE_ERROR,
         INVALID_ARGUMENT
     }
@@ -109,6 +111,56 @@ public class SubjectScheduleDao {
         subject.setId(originalSubjectId);
         schedule.setId(originalScheduleId);
         schedule.setSubjectId(originalScheduleSubjectId);
+        return failure(errorCode, cause);
+    }
+
+    /**
+     * Cập nhật thông tin môn học và một buổi học trong cùng transaction.
+     */
+    public Result updateSubjectAndSchedule(Subject subject, Schedule schedule) {
+        if (subject == null || schedule == null || subject.getId() <= 0
+                || schedule.getId() <= 0 || schedule.getSubjectId() != subject.getId()
+                || subject.getName() == null || subject.getColor() == null
+                || schedule.getStartTime() == null || schedule.getEndTime() == null) {
+            return failure(ErrorCode.INVALID_ARGUMENT, null);
+        }
+
+        SQLiteDatabase db = null;
+        ErrorCode errorCode = ErrorCode.DATABASE_ERROR;
+        RuntimeException cause = null;
+        boolean committed = false;
+
+        try {
+            db = dbHelper.getWritableDatabase();
+            db.beginTransaction();
+
+            if (subjectDao.update(db, subject) != 1) {
+                errorCode = ErrorCode.SUBJECT_UPDATE_FAILED;
+            } else if (scheduleDao.update(db, schedule) != 1) {
+                errorCode = ErrorCode.SCHEDULE_UPDATE_FAILED;
+            } else {
+                db.setTransactionSuccessful();
+                committed = true;
+                errorCode = ErrorCode.SUCCESS;
+            }
+        } catch (RuntimeException exception) {
+            cause = exception;
+            errorCode = ErrorCode.DATABASE_ERROR;
+        } finally {
+            if (db != null && db.inTransaction()) {
+                try {
+                    db.endTransaction();
+                } catch (RuntimeException exception) {
+                    cause = exception;
+                    errorCode = ErrorCode.DATABASE_ERROR;
+                    committed = false;
+                }
+            }
+        }
+
+        if (committed) {
+            return new Result(ErrorCode.SUCCESS, subject.getId(), schedule.getId(), null);
+        }
         return failure(errorCode, cause);
     }
 
