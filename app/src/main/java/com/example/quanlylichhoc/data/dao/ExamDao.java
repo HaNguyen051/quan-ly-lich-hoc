@@ -74,6 +74,19 @@ public class ExamDao {
         return query(" WHERE e." + Exams.EXAM_DATE + " >= ?", fromDate);
     }
 
+    /** Đếm số lịch thi của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Exams.TABLE
+                + " WHERE " + Exams.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Exam count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
+    }
+
     // ===================== Hàm phụ =====================
 
     private List<Exam> query(String where, String... args) {

@@ -17,6 +17,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.quanlylichhoc.R;
+import com.example.quanlylichhoc.data.dao.AssignmentDao;
+import com.example.quanlylichhoc.data.dao.ExamDao;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
 import com.example.quanlylichhoc.data.dao.SubjectScheduleDao;
@@ -25,6 +27,7 @@ import com.example.quanlylichhoc.data.model.Subject;
 import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.logic.ScheduleValidator;
 import com.example.quanlylichhoc.util.DateTimeUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
@@ -48,6 +51,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private TextView activityTitle;
     private TextView subjectEditNote;
     private View saveButton;
+    private View deleteSubjectButton;
     private TextInputEditText subjectName;
     private TextInputEditText subjectTeacher;
     private TextInputEditText subjectColor;
@@ -65,6 +69,8 @@ public class AddEditSubjectActivity extends AppCompatActivity {
     private ScheduleDao scheduleDao;
     private SubjectDao subjectDao;
     private SubjectScheduleDao subjectScheduleDao;
+    private ExamDao examDao;
+    private AssignmentDao assignmentDao;
     private Schedule scheduleBeingEdited;
     private Subject subjectBeingEdited;
     private Subject selectedExistingSubject;
@@ -82,6 +88,8 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         scheduleDao = new ScheduleDao(this);
         subjectDao = new SubjectDao(this);
         subjectScheduleDao = new SubjectScheduleDao(this);
+        examDao = new ExamDao(this);
+        assignmentDao = new AssignmentDao(this);
         setupListeners();
 
         if (getIntent().hasExtra(EXTRA_SCHEDULE_ID)) {
@@ -101,6 +109,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         activityTitle = findViewById(R.id.tv_activity_title);
         subjectEditNote = findViewById(R.id.tv_subject_edit_note);
         saveButton = findViewById(R.id.btn_save);
+        deleteSubjectButton = findViewById(R.id.btn_delete_subject);
         subjectName = findViewById(R.id.et_subject_name);
         subjectTeacher = findViewById(R.id.et_subject_teacher);
         subjectColor = findViewById(R.id.et_subject_color);
@@ -121,6 +130,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         scheduleEndTime.setOnClickListener(view -> showTimePicker(scheduleEndTime));
         findViewById(R.id.btn_cancel).setOnClickListener(view -> finish());
         saveButton.setOnClickListener(view -> saveScheduleFromForm());
+        deleteSubjectButton.setOnClickListener(view -> showDeleteSubjectConfirmation());
         subjectMode.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == R.id.radio_new_subject) {
                 setExistingSubjectMode(false);
@@ -252,6 +262,7 @@ public class AddEditSubjectActivity extends AppCompatActivity {
         existingSubjectPicker.setVisibility(View.GONE);
         noExistingSubjectsMessage.setVisibility(View.GONE);
         subjectEditNote.setVisibility(View.VISIBLE);
+        deleteSubjectButton.setVisibility(View.VISIBLE);
         setSubjectFieldsReadOnly(false);
         displaySubject(subjectBeingEdited);
         scheduleDay.setSelection(dayPosition);
@@ -400,6 +411,83 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             Log.e(TAG, "Failed to save schedule.", exception);
             showSaveError(R.string.error_schedule_save_failed);
         }
+    }
+
+    private void showDeleteSubjectConfirmation() {
+        if (subjectBeingEdited == null) {
+            return;
+        }
+
+        int scheduleCount;
+        int examCount;
+        int assignmentCount;
+        try {
+            long subjectId = subjectBeingEdited.getId();
+            scheduleCount = scheduleDao.countBySubject(subjectId);
+            examCount = examDao.countBySubject(subjectId);
+            assignmentCount = assignmentDao.countBySubject(subjectId);
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to count records for subject deletion.", exception);
+            showMessage(R.string.error_subject_delete_counts_failed);
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_delete_subject_confirmation)
+                .setMessage(getString(
+                        R.string.message_delete_subject_confirmation,
+                        subjectBeingEdited.getName(),
+                        scheduleCount,
+                        examCount,
+                        assignmentCount))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete_subject,
+                        (dialog, which) -> deleteSubject(subjectBeingEdited))
+                .show();
+    }
+
+    private void deleteSubject(Subject subject) {
+        List<Schedule> schedules;
+        try {
+            schedules = scheduleDao.getBySubject(subject.getId());
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to load schedules before deleting subject "
+                    + subject.getId(), exception);
+            showMessage(R.string.error_subject_delete_failed);
+            return;
+        }
+
+        final int deletedRows;
+        try {
+            deletedRows = subjectDao.delete(subject.getId());
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to delete subject " + subject.getId(), exception);
+            showMessage(R.string.error_subject_delete_failed);
+            return;
+        }
+        if (deletedRows <= 0) {
+            showMessage(R.string.error_subject_delete_failed);
+            return;
+        }
+
+        boolean reminderCancellationFailed = false;
+        for (Schedule schedule : schedules) {
+            try {
+                ReminderScheduler.cancelReminder(this, schedule.getId());
+            } catch (RuntimeException exception) {
+                reminderCancellationFailed = true;
+                Log.e(TAG, "Failed to cancel reminder for deleted schedule "
+                        + schedule.getId(), exception);
+            }
+        }
+
+        // TODO (Hiếu): Hủy báo thức lịch thi và bài tập khi có bộ lập lịch tương ứng.
+        setResult(RESULT_OK);
+        Toast.makeText(this, R.string.info_subject_deleted, Toast.LENGTH_SHORT).show();
+        if (reminderCancellationFailed) {
+            showMessage(R.string.warning_subject_deleted_reminders_failed);
+        }
+        finish();
     }
 
     private void showSaveError(String message) {

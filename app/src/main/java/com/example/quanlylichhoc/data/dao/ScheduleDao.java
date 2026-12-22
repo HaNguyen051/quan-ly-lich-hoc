@@ -95,6 +95,19 @@ public class ScheduleDao {
         return query(" WHERE s." + Schedules.SUBJECT_ID + " = ?", String.valueOf(subjectId));
     }
 
+    /** Đếm số buổi học của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Schedules.TABLE
+                + " WHERE " + Schedules.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Schedule count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
+    }
+
     // ===================== Hàm phụ =====================
 
     private List<Schedule> query(String where, String... args) {

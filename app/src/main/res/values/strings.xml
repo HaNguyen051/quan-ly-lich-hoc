@@ -52,6 +52,13 @@
     <string name="error_invalid_subject_schedule">Dữ liệu môn học hoặc buổi học không hợp lệ.</string>
     <string name="error_subject_schedule_save_failed">Không thể lưu môn học và buổi học. Vui lòng kiểm tra lại và thử lại.</string>
     <string name="error_subject_schedule_update_failed">Không thể cập nhật môn học và buổi học. Vui lòng thử lại.</string>
+    <string name="action_delete_subject">Xóa môn học</string>
+    <string name="title_delete_subject_confirmation">Xóa môn học?</string>
+    <string name="message_delete_subject_confirmation">Xóa môn %1$s sẽ xóa %2$d buổi học, %3$d lịch thi và %4$d bài tập. Bạn có chắc không?</string>
+    <string name="info_subject_deleted">Đã xóa môn học</string>
+    <string name="error_subject_delete_counts_failed">Không thể tải số lượng dữ liệu của môn học.</string>
+    <string name="error_subject_delete_failed">Không thể xóa môn học. Vui lòng thử lại.</string>
+    <string name="warning_subject_deleted_reminders_failed">Đã xóa môn học nhưng không thể hủy một số báo thức.</string>
     <string name="title_schedule_conflict">Lịch học bị trùng</string>
     <string name="message_schedule_conflict">Buổi học %1$s (%2$s–%3$s) đang trùng thời gian. Bạn muốn quay lại chỉnh sửa hay tiếp tục lưu?</string>
     <string name="action_edit_again">Quay lại chỉnh sửa</string>

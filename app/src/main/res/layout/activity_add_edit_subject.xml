@@ -278,5 +278,16 @@
                 android:layout_weight="1"
                 android:text="@string/action_save" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_delete_subject"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/action_delete_subject"
+            android:textColor="@color/brand_danger"
+            android:visibility="gone"
+            app:strokeColor="@color/brand_danger" />
     </LinearLayout>
 </ScrollView>

@@ -79,6 +79,19 @@ public class AssignmentDao {
         return query(" WHERE a." + Assignments.IS_DONE + " = 0");
     }
 
+    /** Đếm số bài tập của một môn. */
+    public int countBySubject(long subjectId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + Assignments.TABLE
+                + " WHERE " + Assignments.SUBJECT_ID + " = ?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(subjectId)})) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalStateException("Assignment count query returned no result.");
+            }
+            return cursor.getInt(0);
+        }
+    }
+
     // ===================== Hàm phụ =====================
 
     private List<Assignment> query(String where, String... args) {
