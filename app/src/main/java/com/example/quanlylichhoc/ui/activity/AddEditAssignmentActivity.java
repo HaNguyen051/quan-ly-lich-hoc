@@ -20,6 +20,7 @@ import com.example.quanlylichhoc.data.dao.AssignmentDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
 import com.example.quanlylichhoc.data.model.Assignment;
 import com.example.quanlylichhoc.data.model.Subject;
+import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputEditText;
@@ -248,7 +249,8 @@ public class AddEditAssignmentActivity extends AppCompatActivity {
                 Toast.makeText(this, "Lưu bài tập thất bại", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Toast.makeText(this, "Đã thêm bài tập", Toast.LENGTH_SHORT).show();
+            showSaveResult(ReminderScheduler.scheduleAssignmentReminder(this, newAssignment),
+                    "Đã thêm bài tập");
         } else {
             // Cập nhật bài tập đang sửa
             assignmentBeingEdited.setSubjectId(subjectId);
@@ -260,11 +262,24 @@ public class AddEditAssignmentActivity extends AppCompatActivity {
                 Toast.makeText(this, "Cập nhật bài tập thất bại", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Toast.makeText(this, "Đã cập nhật bài tập", Toast.LENGTH_SHORT).show();
+            showSaveResult(ReminderScheduler.scheduleAssignmentReminder(
+                    this, assignmentBeingEdited), "Đã cập nhật bài tập");
         }
 
         setResult(RESULT_OK);
         finish();
+    }
+
+    private void showSaveResult(ReminderScheduler.ScheduleResult reminderResult,
+                                String successMessage) {
+        if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+            Toast.makeText(this, R.string.reminder_saved_permission_required,
+                    Toast.LENGTH_LONG).show();
+        } else if (reminderResult == ReminderScheduler.ScheduleResult.FAILED) {
+            Toast.makeText(this, R.string.reminder_saved_failed, Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private int findSubjectPosition(long subjectId) {

@@ -74,6 +74,11 @@ public class AssignmentDao {
         return query("");
     }
 
+    /** Lấy các bài tập của một môn. */
+    public List<Assignment> getBySubject(long subjectId) {
+        return query(" WHERE a." + Assignments.SUBJECT_ID + " = ?", String.valueOf(subjectId));
+    }
+
     /** Lấy các bài tập chưa hoàn thành. */
     public List<Assignment> getPending() {
         return query(" WHERE a." + Assignments.IS_DONE + " = 0");

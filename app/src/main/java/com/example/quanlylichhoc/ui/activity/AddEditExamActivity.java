@@ -20,6 +20,7 @@ import com.example.quanlylichhoc.data.dao.ExamDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
 import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.data.model.Subject;
+import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -227,7 +228,8 @@ public class AddEditExamActivity extends AppCompatActivity {
                 Toast.makeText(this, "Lưu lịch thi thất bại", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Toast.makeText(this, "Đã thêm lịch thi", Toast.LENGTH_SHORT).show();
+            showSaveResult(ReminderScheduler.scheduleExamReminder(this, newExam),
+                    "Đã thêm lịch thi");
         } else {
             // Cập nhật lịch thi đang sửa
             examBeingEdited.setSubjectId(subjectId);
@@ -240,11 +242,24 @@ public class AddEditExamActivity extends AppCompatActivity {
                 Toast.makeText(this, "Cập nhật lịch thi thất bại", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Toast.makeText(this, "Đã cập nhật lịch thi", Toast.LENGTH_SHORT).show();
+            showSaveResult(ReminderScheduler.scheduleExamReminder(this, examBeingEdited),
+                    "Đã cập nhật lịch thi");
         }
 
         setResult(RESULT_OK);
         finish();
+    }
+
+    private void showSaveResult(ReminderScheduler.ScheduleResult reminderResult,
+                                String successMessage) {
+        if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+            Toast.makeText(this, R.string.reminder_saved_permission_required,
+                    Toast.LENGTH_LONG).show();
+        } else if (reminderResult == ReminderScheduler.ScheduleResult.FAILED) {
+            Toast.makeText(this, R.string.reminder_saved_failed, Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private int findSubjectPosition(long subjectId) {

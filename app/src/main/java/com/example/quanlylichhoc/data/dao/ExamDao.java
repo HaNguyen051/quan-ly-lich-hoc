@@ -65,6 +65,11 @@ public class ExamDao {
         return query("");
     }
 
+    /** Lấy các lịch thi của một môn. */
+    public List<Exam> getBySubject(long subjectId) {
+        return query(" WHERE e." + Exams.SUBJECT_ID + " = ?", String.valueOf(subjectId));
+    }
+
     /**
      * Lấy các lịch thi từ ngày fromDate trở đi (dùng cho mục "Lịch thi sắp tới").
      *

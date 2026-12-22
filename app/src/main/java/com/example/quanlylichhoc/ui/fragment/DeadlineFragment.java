@@ -2,6 +2,7 @@ package com.example.quanlylichhoc.ui.fragment;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -16,6 +17,7 @@ import com.example.quanlylichhoc.data.dao.AssignmentDao;
 import com.example.quanlylichhoc.data.dao.ExamDao;
 import com.example.quanlylichhoc.data.model.Assignment;
 import com.example.quanlylichhoc.data.model.Exam;
+import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.ui.activity.AddEditAssignmentActivity;
 import com.example.quanlylichhoc.ui.activity.AddEditExamActivity;
 import com.example.quanlylichhoc.ui.adapter.AssignmentAdapter;
@@ -34,6 +36,8 @@ import java.util.List;
  * Phụ trách: Nguyễn Thế Vỹ
  */
 public class DeadlineFragment extends Fragment {
+
+    private static final String TAG = "DeadlineFragment";
 
     private RecyclerView rvItems;
     private AssignmentDao assignmentDao;
@@ -64,8 +68,30 @@ public class DeadlineFragment extends Fragment {
         assignmentAdapter = new AssignmentAdapter(new AssignmentAdapter.OnAssignmentActionListener() {
             @Override
             public void onCheckedChanged(Assignment assignment, boolean isChecked) {
-                // Cập nhật trạng thái hoàn thành (0/1) vào bảng assignments
-                assignmentDao.setDone(assignment.getId(), isChecked);
+                final int updatedRows;
+                try {
+                    updatedRows = assignmentDao.setDone(assignment.getId(), isChecked);
+                } catch (RuntimeException exception) {
+                    Log.e(TAG, "Failed to update assignment completion state.", exception);
+                    Toast.makeText(requireContext(), R.string.error_assignment_status_update,
+                            Toast.LENGTH_SHORT).show();
+                    loadData();
+                    return;
+                }
+                if (updatedRows <= 0) {
+                    Toast.makeText(requireContext(), R.string.error_assignment_status_update,
+                            Toast.LENGTH_SHORT).show();
+                    loadData();
+                    return;
+                }
+
+                assignment.setDone(isChecked);
+                ReminderScheduler.ScheduleResult reminderResult = isChecked
+                        ? ReminderScheduler.cancelAssignmentReminder(
+                                requireContext(), assignment.getId())
+                        : ReminderScheduler.scheduleAssignmentReminder(
+                                requireContext(), assignment);
+                showReminderFailureIfNeeded(reminderResult);
                 // Tải lại danh sách để các bài chưa xong/đã xong sắp xếp lại đúng thứ tự
                 loadData();
             }
@@ -140,9 +166,6 @@ public class DeadlineFragment extends Fragment {
 
     private void loadData() {
         if (showingAssignments) {
-            // TODO (Vỹ): assignmentAdapter.setData(assignmentDao.getAll());
-            //  - checkbox đánh dấu xong: assignmentDao.setDone(id, checked) rồi loadData()
-            //  - hiện "Còn X ngày" bằng cách so deadline với DateTimeUtils.now()
             // Lấy toàn bộ bài tập (chưa hoàn thành lên trước, hạn gần nhất lên trước)
             List<Assignment> assignments = assignmentDao.getAll();
             assignmentAdapter.setData(assignments);
@@ -151,6 +174,16 @@ public class DeadlineFragment extends Fragment {
             // Tải các lịch thi từ ngày hôm nay trở đi theo đúng định dạng "yyyy-MM-dd"
             List<Exam> exams = examDao.getUpcoming(DateTimeUtils.today());
             examAdapter.setData(exams);
+        }
+    }
+
+    private void showReminderFailureIfNeeded(ReminderScheduler.ScheduleResult result) {
+        if (result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+            Toast.makeText(requireContext(), R.string.reminder_updated_permission_required,
+                    Toast.LENGTH_LONG).show();
+        } else if (result == ReminderScheduler.ScheduleResult.FAILED) {
+            Toast.makeText(requireContext(), R.string.reminder_updated_failed,
+                    Toast.LENGTH_LONG).show();
         }
     }
 }

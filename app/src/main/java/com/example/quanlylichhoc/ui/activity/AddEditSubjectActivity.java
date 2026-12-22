@@ -22,6 +22,8 @@ import com.example.quanlylichhoc.data.dao.ExamDao;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.dao.SubjectDao;
 import com.example.quanlylichhoc.data.dao.SubjectScheduleDao;
+import com.example.quanlylichhoc.data.model.Assignment;
+import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.data.model.Subject;
 import com.example.quanlylichhoc.logic.ReminderScheduler;
@@ -448,10 +450,14 @@ public class AddEditSubjectActivity extends AppCompatActivity {
 
     private void deleteSubject(Subject subject) {
         List<Schedule> schedules;
+        List<Exam> exams;
+        List<Assignment> assignments;
         try {
             schedules = scheduleDao.getBySubject(subject.getId());
+            exams = examDao.getBySubject(subject.getId());
+            assignments = assignmentDao.getBySubject(subject.getId());
         } catch (RuntimeException exception) {
-            Log.e(TAG, "Failed to load schedules before deleting subject "
+            Log.e(TAG, "Failed to load related records before deleting subject "
                     + subject.getId(), exception);
             showMessage(R.string.error_subject_delete_failed);
             return;
@@ -481,11 +487,31 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             }
         }
 
-        // TODO (Hiếu): Hủy báo thức lịch thi và bài tập khi có bộ lập lịch tương ứng.
+        for (Exam exam : exams) {
+            ReminderScheduler.ScheduleResult result =
+                    ReminderScheduler.cancelExamReminder(this, exam.getId());
+            if (result == ReminderScheduler.ScheduleResult.FAILED
+                    || result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+                reminderCancellationFailed = true;
+                Log.e(TAG, "Failed to cancel reminder for deleted exam " + exam.getId());
+            }
+        }
+        for (Assignment assignment : assignments) {
+            ReminderScheduler.ScheduleResult result =
+                    ReminderScheduler.cancelAssignmentReminder(this, assignment.getId());
+            if (result == ReminderScheduler.ScheduleResult.FAILED
+                    || result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+                reminderCancellationFailed = true;
+                Log.e(TAG, "Failed to cancel reminder for deleted assignment "
+                        + assignment.getId());
+            }
+        }
+
         setResult(RESULT_OK);
-        Toast.makeText(this, R.string.info_subject_deleted, Toast.LENGTH_SHORT).show();
         if (reminderCancellationFailed) {
             showMessage(R.string.warning_subject_deleted_reminders_failed);
+        } else {
+            Toast.makeText(this, R.string.info_subject_deleted, Toast.LENGTH_SHORT).show();
         }
         finish();
     }

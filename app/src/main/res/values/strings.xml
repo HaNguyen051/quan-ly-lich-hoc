@@ -116,4 +116,9 @@
     <string name="reminder_assignment_title">Sắp đến hạn nộp bài</string>
     <string name="reminder_assignment_message">Bài: %1$s · Môn: %2$s · Hạn nộp: %3$s</string>
     <string name="reminder_value_unspecified">Chưa cập nhật</string>
+    <string name="reminder_saved_permission_required">Đã lưu nhưng chưa đặt được nhắc vì thiếu quyền báo thức chính xác.</string>
+    <string name="reminder_saved_failed">Đã lưu nhưng không thể đặt nhắc. Vui lòng thử lại.</string>
+    <string name="reminder_updated_permission_required">Đã cập nhật nhưng chưa đặt được nhắc vì thiếu quyền báo thức chính xác.</string>
+    <string name="reminder_updated_failed">Đã cập nhật nhưng không thể cập nhật nhắc lịch.</string>
+    <string name="error_assignment_status_update">Không thể cập nhật trạng thái bài tập.</string>
 </resources>
