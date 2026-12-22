@@ -1,5 +1,6 @@
 package com.example.quanlylichhoc.ui.fragment;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -17,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.ui.activity.AddEditSubjectActivity;
 import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -74,10 +76,8 @@ public class WeekFragment extends Fragment {
         rvSchedules.setAdapter(scheduleAdapter);
 
         FloatingActionButton fabAdd = view.findViewById(R.id.fab_add_subject);
-        fabAdd.setOnClickListener(v -> {
-            // TODO (Hiếu): mở màn Thêm môn học
-            //  startActivity(new Intent(requireContext(), AddEditSubjectActivity.class));
-        });
+        fabAdd.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AddEditSubjectActivity.class)));
 
         // TODO (Hiếu): hoàn thiện luồng sửa/xóa buổi học ở giai đoạn sau.
     }
