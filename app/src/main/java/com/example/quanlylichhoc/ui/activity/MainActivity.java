@@ -136,20 +136,28 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openNotificationSettings() {
-        Intent notificationSettings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        Intent appSettings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.parse("package:" + getPackageName()));
+        Intent notificationSettings = appSettings;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationSettings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        }
         try {
             startActivity(notificationSettings);
         } catch (ActivityNotFoundException exception) {
-            Intent appSettings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                    .setData(Uri.parse("package:" + getPackageName()));
-            try {
-                startActivity(appSettings);
-            } catch (ActivityNotFoundException fallbackException) {
-                fallbackException.addSuppressed(exception);
-                Log.e(TAG, "Unable to open notification settings.", fallbackException);
-                Toast.makeText(this, R.string.settings_open_failed, Toast.LENGTH_SHORT).show();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    startActivity(appSettings);
+                    return;
+                } catch (ActivityNotFoundException fallbackException) {
+                    fallbackException.addSuppressed(exception);
+                    Log.e(TAG, "Unable to open notification settings.", fallbackException);
+                }
+            } else {
+                Log.e(TAG, "Unable to open application settings.", exception);
             }
+            Toast.makeText(this, R.string.settings_open_failed, Toast.LENGTH_SHORT).show();
         }
     }
 }
