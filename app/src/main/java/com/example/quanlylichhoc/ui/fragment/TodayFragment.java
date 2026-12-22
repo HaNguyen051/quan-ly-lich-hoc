@@ -54,12 +54,13 @@ public class TodayFragment extends Fragment {
         scheduleAdapter = new ScheduleAdapter(new ScheduleAdapter.OnScheduleInteractionListener() {
             @Override
             public void onScheduleClick(Schedule schedule) {
-                // TODO (Hiếu): mở luồng chỉnh sửa buổi học ở giai đoạn sau.
+                ScheduleActionHelper.openEditor(TodayFragment.this, schedule);
             }
 
             @Override
             public void onScheduleLongClick(Schedule schedule) {
-                // TODO (Hiếu): xác nhận và xử lý xóa buổi học ở giai đoạn sau.
+                ScheduleActionHelper.showDeleteConfirmation(
+                        TodayFragment.this, schedule, scheduleDao, TodayFragment.this::loadData);
             }
         });
         rvSchedules.setAdapter(scheduleAdapter);

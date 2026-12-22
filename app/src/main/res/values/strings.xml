@@ -57,6 +57,12 @@
     <string name="info_schedule_saved">Đã lưu buổi học.</string>
     <string name="info_schedule_saved_exact_alarm_required">Đã lưu buổi học, nhưng chưa đặt được nhắc vì ứng dụng chưa được cấp quyền báo thức chính xác. Hãy bật quyền trong Cài đặt.</string>
     <string name="info_schedule_saved_reminder_failed">Đã lưu buổi học nhưng không thể đặt báo thức. Hãy kiểm tra lại trong Cài đặt.</string>
+    <string name="title_delete_schedule_confirmation">Xóa buổi học?</string>
+    <string name="message_delete_schedule_confirmation">Bạn có chắc muốn xóa buổi học môn %1$s vào %2$s, từ %3$s đến %4$s không?</string>
+    <string name="action_delete_schedule">Xóa buổi học</string>
+    <string name="info_schedule_deleted">Đã xóa buổi học</string>
+    <string name="error_schedule_delete_failed">Không thể xóa buổi học. Vui lòng thử lại.</string>
+    <string name="error_schedule_delete_reminder_failed">Đã xóa buổi học nhưng không thể hủy nhắc lịch.</string>
 
     <string-array name="schedule_day_labels">
         <item>Thứ 2</item>

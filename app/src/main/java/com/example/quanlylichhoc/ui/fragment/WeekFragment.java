@@ -65,12 +65,13 @@ public class WeekFragment extends Fragment {
         scheduleAdapter = new ScheduleAdapter(new ScheduleAdapter.OnScheduleInteractionListener() {
             @Override
             public void onScheduleClick(Schedule schedule) {
-                // TODO (Hiếu): mở luồng chỉnh sửa buổi học ở giai đoạn sau.
+                ScheduleActionHelper.openEditor(WeekFragment.this, schedule);
             }
 
             @Override
             public void onScheduleLongClick(Schedule schedule) {
-                // TODO (Hiếu): xác nhận và xử lý xóa buổi học ở giai đoạn sau.
+                ScheduleActionHelper.showDeleteConfirmation(
+                        WeekFragment.this, schedule, scheduleDao, WeekFragment.this::loadData);
             }
         });
         rvSchedules.setAdapter(scheduleAdapter);
@@ -79,7 +80,6 @@ public class WeekFragment extends Fragment {
         fabAdd.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AddEditSubjectActivity.class)));
 
-        // TODO (Hiếu): hoàn thiện luồng sửa/xóa buổi học ở giai đoạn sau.
     }
 
     @Override
