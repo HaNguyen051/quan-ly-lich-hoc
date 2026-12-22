@@ -176,16 +176,17 @@ long scheduleId = scheduleDao.insert(s);
 if (scheduleId > 0) {
     ReminderScheduler.ScheduleResult result =
             ReminderScheduler.scheduleReminder(requireContext(), s);
-    // PERMISSION_REQUIRED: hướng người dùng tới Cài đặt để cấp quyền exact alarm.
+    // SCHEDULED_INEXACT: nhắc có thể trễ; hướng người dùng bật quyền báo thức chính xác.
 }
 ```
 
 `scheduleReminder` dùng ID đã lưu để đặt hoặc thay báo thức cũ. Nếu `remindBefore = 0`,
 báo thức cũ được hủy và kết quả là `DISABLED`. Khi xóa buổi học, chỉ gọi
 `cancelReminder(context, scheduleId)` sau khi xóa CSDL thành công. Android 12 trở lên
-cần quyền báo thức chính xác; nếu chưa có quyền, phương thức trả `PERMISSION_REQUIRED`
-thay vì âm thầm đặt một báo thức không chính xác. Tab **Cài đặt** hiển thị trạng thái
-quyền thông báo / báo thức và cho phép đặt lại tất cả lịch nhắc.
+cần quyền báo thức chính xác để nhắc đúng giờ. Nếu chưa có quyền, ứng dụng dùng
+`AlarmManager.setAndAllowWhileIdle` làm phương án dự phòng và trả `SCHEDULED_INEXACT`;
+người dùng được thông báo rằng nhắc có thể trễ vài phút. Tab **Cài đặt** giải thích
+trạng thái quyền thông báo / báo thức và cho phép đặt lại tất cả lịch nhắc.
 
 **Test nhắc lịch khi khởi động lại máy**
 ```bash

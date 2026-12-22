@@ -88,7 +88,7 @@ Quy tắc từng lớp:
 - **Thứ tự bắt buộc**: ghi CSDL thành công → rồi mới `scheduleReminder`. Xóa: xóa CSDL thành công → rồi mới `cancelReminder`.
 - Khi **xóa môn học**: lấy trước danh sách id buổi học của môn (`ScheduleDao.getBySubject`), xóa môn, rồi `cancelReminder` cho từng id (CASCADE đã xóa các dòng nên không đọc lại được).
 - Khi **sửa** buổi học (đổi giờ/thứ/số phút nhắc): gọi lại `scheduleReminder` sau khi `update` thành công.
-- `scheduleReminder` trả `ScheduleResult` (`SCHEDULED`, `DISABLED`, `PERMISSION_REQUIRED`, `FAILED`); UI phải xử lý cả 4, không bỏ qua kết quả.
+- `scheduleReminder` trả `ScheduleResult` (`SCHEDULED`, `SCHEDULED_INEXACT`, `DISABLED`, `PERMISSION_REQUIRED`, `FAILED`); UI phải xử lý mọi kết quả. Với `SCHEDULED_INEXACT`, báo người dùng bật quyền báo thức chính xác để nhắc đúng giờ.
 - Android 13+ cần quyền `POST_NOTIFICATIONS` (xin lúc chạy). Android 12+ cần quyền báo thức chính xác (`SCHEDULE_EXACT_ALARM`, người dùng bật trong Cài đặt hệ thống). Không âm thầm bỏ qua khi thiếu quyền.
 - Receiver `AlarmReceiver` có `exported=false`; `BootReceiver` có `exported=true` (hệ thống gửi). Giữ nguyên.
 - Tránh việc nặng/chặn trong `onReceive` (giới hạn thời gian của BroadcastReceiver).
@@ -118,8 +118,8 @@ Việc còn dở, theo độ ưu tiên:
 3. **Xóa buổi học/môn học (đã chốt làm cả hai):** `onScheduleLongClick` còn TODO; `ScheduleDao.delete`, `SubjectDao.delete` chưa được dùng. Tuân thủ mục 5 (hủy báo thức sau khi xóa thành công).
 4. **Sửa môn học** (tên, giảng viên, màu, ghi chú; đã chốt làm): chế độ sửa hiện đặt các ô này read-only; `SubjectDao.update` chưa được dùng. Thay đổi áp dụng cho mọi buổi học của môn đó.
 5. **Nhắc lịch thi và deadline (bản rút gọn, đã chốt làm):** mỗi lịch thi và mỗi bài tập chưa hoàn thành có **một** báo thức một lần, đặt trước giờ thi/hạn nộp một khoảng cố định (hằng số trong code, mặc định 24 giờ). **Không đổi schema, không tăng `DATABASE_VERSION`.** Phải hủy báo thức khi xóa, khi tick hoàn thành, khi sửa ngày giờ, và đặt lại khi máy khởi động lại hoặc bấm "Đặt lại tất cả" ở Cài đặt.
-6. **Dự phòng khi thiếu quyền báo thức chính xác:** hiện thiếu quyền thì không đặt nhắc nào. Cân nhắc `setAndAllowWhileIdle` làm phương án dự phòng kèm gợi ý bật quyền.
-7. Dọn nhỏ: thông báo hiện "Phòng " khi phòng trống; TODO cũ đã xong trong `DeadlineFragment`; TODO Snackbar khi từ chối quyền ở `MainActivity`.
+6. **[Đã làm] Dự phòng khi thiếu quyền báo thức chính xác:** dùng `setAndAllowWhileIdle`, trả `SCHEDULED_INEXACT` và hướng dẫn bật quyền để nhắc đúng giờ.
+7. **[Đã làm]** Bỏ phần phòng trống trong thông báo buổi học, dọn TODO đã hoàn tất ở `DeadlineFragment` và hiện Snackbar khi từ chối quyền thông báo ở `MainActivity`.
 
 Khi nhận một việc trong danh sách này, đọc phần comment `TODO (<tên>)` trong code để biết chủ file.
 

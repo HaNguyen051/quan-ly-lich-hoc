@@ -52,4 +52,18 @@
         android:layout_marginTop="24dp"
         android:text="@string/settings_reschedule_action" />
 
+    <Button
+        android:id="@+id/btn_load_sample_data"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/settings_sample_data_action" />
+
+    <Button
+        android:id="@+id/btn_clear_all_data"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/settings_clear_data_action" />
+
 </LinearLayout>

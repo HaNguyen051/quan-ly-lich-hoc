@@ -1,9 +1,15 @@
 package com.example.quanlylichhoc.ui.activity;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.util.Log;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
@@ -24,6 +30,7 @@ import com.example.quanlylichhoc.util.NotificationHelper;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.snackbar.Snackbar;
 
 /**
  * Màn hình chính: thanh tiêu đề ở trên, vùng chứa Fragment ở giữa,
@@ -40,13 +47,22 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String TAG = "MainActivity";
+
     private MaterialToolbar toolbar;
     private BottomNavigationView bottomNav;
 
-    /** Xin quyền thông báo (Android 13+). Kết quả không bắt buộc, từ chối thì chỉ là không có nhắc. */
+    /** Xin quyền thông báo (Android 13+); nếu bị từ chối sẽ giải thích và hướng tới Cài đặt. */
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                // TODO (Tùng): nếu bị từ chối có thể hiện Snackbar giải thích lý do cần quyền
+                if (!granted) {
+                    Snackbar.make(findViewById(R.id.main),
+                                    R.string.notification_permission_denied,
+                                    Snackbar.LENGTH_LONG)
+                            .setAction(R.string.notification_permission_settings_action,
+                                    view -> openNotificationSettings())
+                            .show();
+                }
             });
 
     @Override
@@ -116,6 +132,24 @@ public class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && !NotificationHelper.canPostNotifications(this)) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private void openNotificationSettings() {
+        Intent notificationSettings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        try {
+            startActivity(notificationSettings);
+        } catch (ActivityNotFoundException exception) {
+            Intent appSettings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(Uri.parse("package:" + getPackageName()));
+            try {
+                startActivity(appSettings);
+            } catch (ActivityNotFoundException fallbackException) {
+                fallbackException.addSuppressed(exception);
+                Log.e(TAG, "Unable to open notification settings.", fallbackException);
+                Toast.makeText(this, R.string.settings_open_failed, Toast.LENGTH_SHORT).show();
+            }
         }
     }
 }

@@ -70,13 +70,25 @@ public class AlarmReceiver extends BroadcastReceiver {
                 return;
             }
 
-            String message = schedule.getSubjectName() + " · " + schedule.getStartTime()
-                    + " · Phòng " + schedule.getRoom();
+            ReminderScheduler.ScheduleResult nextReminderResult =
+                    ReminderScheduler.scheduleReminder(context, schedule);
+
+            String room = schedule.getRoom();
+            String message;
+            if (TextUtils.isEmpty(room) || room.trim().isEmpty()) {
+                message = context.getString(R.string.reminder_class_message,
+                        schedule.getSubjectName(), schedule.getStartTime());
+            } else {
+                message = context.getString(R.string.reminder_class_message_with_room,
+                        schedule.getSubjectName(), schedule.getStartTime(), room.trim());
+            }
+            if (nextReminderResult == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
+                message += "\n" + context.getString(R.string.reminder_inexact_warning);
+            }
             NotificationHelper.showReminder(
                     context, (int) scheduleId, context.getString(R.string.reminder_title), message);
 
             // Mỗi báo thức chỉ cho lần học kế tiếp; phát xong thì hẹn lại cho tuần sau.
-            ReminderScheduler.scheduleReminder(context, schedule);
         } catch (RuntimeException exception) {
             Log.e(TAG, "Failed to process reminder for schedule " + scheduleId, exception);
         }

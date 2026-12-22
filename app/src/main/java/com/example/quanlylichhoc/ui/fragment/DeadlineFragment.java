@@ -130,7 +130,6 @@ public class DeadlineFragment extends Fragment {
                 rvItems.setAdapter(assignmentAdapter);
             } else if (checkedId == R.id.btn_tab_exams) {
                 showingAssignments = false;
-                // TODO (Vỹ): gắn examAdapter ở bước làm Lịch thi
                 rvItems.setAdapter(examAdapter);
             }
             loadData();
@@ -139,16 +138,12 @@ public class DeadlineFragment extends Fragment {
         // Nút + để thêm mới bài tập hoặc lịch thi tùy theo mục đang chọn
         FloatingActionButton fabAdd = view.findViewById(R.id.fab_add_deadline);
         fabAdd.setOnClickListener(v -> {
-            // TODO (Vỹ): showingAssignments ? mở form thêm bài tập : mở form thêm lịch thi
-            //  (có thể dùng Dialog hoặc Activity mới trong ui.activity)
             if (showingAssignments) {
-                // TODO (Vỹ): mở form thêm bài tập mới ở bước form
                 //Toast.makeText(requireContext(), "Mở form thêm bài tập", Toast.LENGTH_SHORT).show();
                 // Mở form thêm bài tập mới (không truyền EXTRA_ASSIGNMENT_ID)
                 Intent intent = new Intent(requireContext(), AddEditAssignmentActivity.class);
                 startActivity(intent);
             } else {
-                // TODO (Vỹ): mở form thêm lịch thi mới ở bước form
                 //Toast.makeText(requireContext(), "Mở form thêm lịch thi", Toast.LENGTH_SHORT).show();
                 // Mở form thêm lịch thi mới (không truyền EXTRA_EXAM_ID)
                 Intent intent = new Intent(requireContext(), AddEditExamActivity.class);
@@ -170,7 +165,6 @@ public class DeadlineFragment extends Fragment {
             List<Assignment> assignments = assignmentDao.getAll();
             assignmentAdapter.setData(assignments);
         } else {
-            // TODO (Vỹ): examAdapter.setData(examDao.getUpcoming(DateTimeUtils.today()));
             // Tải các lịch thi từ ngày hôm nay trở đi theo đúng định dạng "yyyy-MM-dd"
             List<Exam> exams = examDao.getUpcoming(DateTimeUtils.today());
             examAdapter.setData(exams);
@@ -178,7 +172,10 @@ public class DeadlineFragment extends Fragment {
     }
 
     private void showReminderFailureIfNeeded(ReminderScheduler.ScheduleResult result) {
-        if (result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+        if (result == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
+            Toast.makeText(requireContext(), R.string.reminder_inexact_warning,
+                    Toast.LENGTH_LONG).show();
+        } else if (result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
             Toast.makeText(requireContext(), R.string.reminder_updated_permission_required,
                     Toast.LENGTH_LONG).show();
         } else if (result == ReminderScheduler.ScheduleResult.FAILED) {

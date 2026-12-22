@@ -98,18 +98,36 @@
     <!-- ===== Cài đặt ===== -->
     <string name="settings_notifications_title">Quyền thông báo</string>
     <string name="settings_exact_alarm_title">Báo thức chính xác</string>
-    <string name="settings_permission_granted">Đã được cấp quyền.</string>
-    <string name="settings_permission_missing">Chưa được cấp quyền.</string>
+    <string name="settings_notifications_permission_granted">Đã bật quyền thông báo; ứng dụng có thể gửi nhắc lịch.</string>
+    <string name="settings_notifications_permission_missing">Chưa bật quyền thông báo; bạn sẽ không thấy thông báo nhắc lịch.</string>
+    <string name="settings_exact_alarm_permission_granted">Đã bật báo thức chính xác; nhắc lịch được đặt đúng giờ.</string>
+    <string name="settings_exact_alarm_permission_missing">Chưa bật báo thức chính xác; nhắc có thể trễ vài phút. Bật quyền để nhắc đúng giờ.</string>
     <string name="settings_notification_permission_action">Cấp quyền thông báo</string>
     <string name="settings_exact_alarm_permission_action">Mở cài đặt báo thức chính xác</string>
     <string name="settings_reschedule_action">Đặt lại tất cả lịch nhắc</string>
     <string name="settings_open_failed">Không thể mở trang cài đặt quyền trên thiết bị này.</string>
-    <string name="settings_reschedule_summary">Đã đặt: %1$d · Đã tắt: %2$d · Cần quyền exact alarm: %3$d · Lỗi: %4$d</string>
+    <string name="settings_reschedule_summary">Đúng giờ: %1$d · Dự phòng: %2$d · Đã tắt: %3$d · Cần quyền: %4$d · Lỗi: %5$d</string>
+    <string name="settings_sample_data_action">Nạp dữ liệu mẫu</string>
+    <string name="settings_sample_data_title">Nạp dữ liệu mẫu?</string>
+    <string name="settings_sample_data_confirmation">Thao tác này sẽ xóa toàn bộ dữ liệu hiện có và thay bằng dữ liệu mẫu phục vụ trình diễn.</string>
+    <string name="settings_sample_data_loaded">Đã nạp dữ liệu mẫu.</string>
+    <string name="settings_sample_data_failed">Không thể nạp dữ liệu mẫu. Dữ liệu hiện có được giữ lại.</string>
+    <string name="settings_sample_data_reminder_issues">Đã nạp mẫu; đúng giờ: %1$d, dự phòng: %2$d, cần quyền: %3$d, lỗi: %4$d.</string>
+    <string name="settings_clear_data_action">Xóa toàn bộ dữ liệu</string>
+    <string name="settings_clear_data_title">Xóa toàn bộ dữ liệu?</string>
+    <string name="settings_clear_data_confirmation">Thao tác này sẽ xóa toàn bộ môn học, buổi học, lịch thi và bài tập. Không thể hoàn tác.</string>
+    <string name="settings_clear_data_done">Đã xóa toàn bộ dữ liệu.</string>
+    <string name="settings_clear_data_failed">Không thể xóa dữ liệu. Dữ liệu hiện có được giữ lại.</string>
+    <string name="settings_data_reminders_cancel_failed">Không thể hủy toàn bộ nhắc lịch; dữ liệu chưa bị thay đổi.</string>
+    <string name="notification_permission_denied">Bạn sẽ không nhận được thông báo nhắc lịch nếu chưa bật quyền thông báo.</string>
+    <string name="notification_permission_settings_action">Mở Cài đặt</string>
 
     <!-- ===== Thông báo ===== -->
     <string name="notification_channel_name">Nhắc lịch học</string>
     <string name="notification_channel_desc">Thông báo trước giờ học, giờ thi và hạn nộp bài</string>
     <string name="reminder_title">Sắp đến giờ học</string>
+    <string name="reminder_class_message">%1$s · %2$s</string>
+    <string name="reminder_class_message_with_room">%1$s · %2$s · Phòng %3$s</string>
     <string name="reminder_exam_title">Sắp đến giờ thi</string>
     <string name="reminder_exam_message">Môn: %1$s · Thi: %2$s · Phòng: %3$s · Hình thức: %4$s</string>
     <string name="reminder_exam_datetime">%1$s %2$s</string>
@@ -120,5 +138,6 @@
     <string name="reminder_saved_failed">Đã lưu nhưng không thể đặt nhắc. Vui lòng thử lại.</string>
     <string name="reminder_updated_permission_required">Đã cập nhật nhưng chưa đặt được nhắc vì thiếu quyền báo thức chính xác.</string>
     <string name="reminder_updated_failed">Đã cập nhật nhưng không thể cập nhật nhắc lịch.</string>
+    <string name="reminder_inexact_warning">Nhắc có thể trễ vài phút. Bật quyền báo thức chính xác trong Cài đặt để nhắc đúng giờ.</string>
     <string name="error_assignment_status_update">Không thể cập nhật trạng thái bài tập.</string>
 </resources>

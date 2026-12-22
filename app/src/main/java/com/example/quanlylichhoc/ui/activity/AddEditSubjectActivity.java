@@ -400,7 +400,9 @@ public class AddEditSubjectActivity extends AppCompatActivity {
             // Chỉ đặt báo thức sau khi CSDL đã xác nhận insert/update và schedule có ID.
             ReminderScheduler.ScheduleResult reminderResult =
                     ReminderScheduler.scheduleReminder(this, schedule);
-            if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+            if (reminderResult == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
+                showMessage(R.string.reminder_inexact_warning);
+            } else if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
                 showMessage(R.string.info_schedule_saved_exact_alarm_required);
             } else if (reminderResult == ReminderScheduler.ScheduleResult.FAILED) {
                 showMessage(R.string.info_schedule_saved_reminder_failed);

@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
@@ -18,9 +19,19 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.example.quanlylichhoc.R;
+import com.example.quanlylichhoc.data.SampleData;
+import com.example.quanlylichhoc.data.dao.AssignmentDao;
+import com.example.quanlylichhoc.data.dao.ExamDao;
+import com.example.quanlylichhoc.data.dao.ScheduleDao;
+import com.example.quanlylichhoc.data.model.Assignment;
+import com.example.quanlylichhoc.data.model.Exam;
+import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.util.NotificationHelper;
+
+import java.util.List;
 
 /**
  * Tab "Cài đặt": các tùy chọn nhắc lịch và kiểm tra quyền.
@@ -28,6 +39,8 @@ import com.example.quanlylichhoc.util.NotificationHelper;
  * Phụ trách: Nguyễn Thanh Tùng
  */
 public class SettingsFragment extends Fragment {
+
+    private static final String TAG = "SettingsFragment";
 
     private TextView notificationPermissionStatus;
     private TextView exactAlarmPermissionStatus;
@@ -55,13 +68,12 @@ public class SettingsFragment extends Fragment {
         rescheduleButton.setOnClickListener(v -> {
             ReminderScheduler.RescheduleSummary result =
                     ReminderScheduler.rescheduleAll(requireContext());
-            Toast.makeText(requireContext(), getString(
-                    R.string.settings_reschedule_summary,
-                    result.getScheduled(),
-                    result.getDisabled(),
-                    result.getPermissionRequired(),
-                    result.getFailed()), Toast.LENGTH_LONG).show();
+            showRescheduleSummary(result);
         });
+        Button loadSampleButton = view.findViewById(R.id.btn_load_sample_data);
+        loadSampleButton.setOnClickListener(v -> showLoadSampleConfirmation());
+        Button clearDataButton = view.findViewById(R.id.btn_clear_all_data);
+        clearDataButton.setOnClickListener(v -> showClearAllConfirmation());
         refreshPermissionStatus();
     }
 
@@ -69,8 +81,11 @@ public class SettingsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         boolean exactAlarmAllowed = ReminderScheduler.canScheduleExactAlarms(requireContext());
-        if (Boolean.FALSE.equals(lastExactAlarmPermission) && exactAlarmAllowed) {
-            ReminderScheduler.rescheduleAll(requireContext());
+        if (lastExactAlarmPermission != null
+                && lastExactAlarmPermission.booleanValue() != exactAlarmAllowed) {
+            ReminderScheduler.RescheduleSummary result =
+                    ReminderScheduler.rescheduleAll(requireContext());
+            showInexactReminderWarningIfNeeded(result);
         }
         refreshPermissionStatus();
     }
@@ -83,13 +98,13 @@ public class SettingsFragment extends Fragment {
 
         boolean notificationsAllowed = NotificationHelper.canPostNotifications(requireContext());
         notificationPermissionStatus.setText(notificationsAllowed
-                ? R.string.settings_permission_granted
-                : R.string.settings_permission_missing);
+                ? R.string.settings_notifications_permission_granted
+                : R.string.settings_notifications_permission_missing);
 
         boolean exactAlarmAllowed = ReminderScheduler.canScheduleExactAlarms(requireContext());
         exactAlarmPermissionStatus.setText(exactAlarmAllowed
-                ? R.string.settings_permission_granted
-                : R.string.settings_permission_missing);
+                ? R.string.settings_exact_alarm_permission_granted
+                : R.string.settings_exact_alarm_permission_missing);
         lastExactAlarmPermission = exactAlarmAllowed;
     }
 
@@ -129,6 +144,158 @@ public class SettingsFragment extends Fragment {
             startActivity(intent);
         } catch (ActivityNotFoundException exception) {
             Toast.makeText(requireContext(), R.string.settings_open_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showLoadSampleConfirmation() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_sample_data_title)
+                .setMessage(R.string.settings_sample_data_confirmation)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.settings_sample_data_action,
+                        (dialog, which) -> loadSampleData())
+                .show();
+    }
+
+    private void showClearAllConfirmation() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_clear_data_title)
+                .setMessage(R.string.settings_clear_data_confirmation)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.settings_clear_data_action,
+                        (dialog, which) -> clearAllData())
+                .show();
+    }
+
+    private void loadSampleData() {
+        if (!cancelExistingReminders()) {
+            return;
+        }
+
+        SampleData.Result result = SampleData.replaceWithSamples(requireContext());
+        if (!result.isSuccess()) {
+            Log.e(TAG, "Failed to replace database with sample data.", result.getCause());
+            ReminderScheduler.rescheduleAll(requireContext());
+            Toast.makeText(requireContext(), R.string.settings_sample_data_failed,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        showReminderRescheduleResult(ReminderScheduler.rescheduleAll(requireContext()),
+                R.string.settings_sample_data_loaded);
+    }
+
+    private void clearAllData() {
+        if (!cancelExistingReminders()) {
+            return;
+        }
+
+        SampleData.Result result = SampleData.clearAll(requireContext());
+        if (!result.isSuccess()) {
+            Log.e(TAG, "Failed to clear database.", result.getCause());
+            ReminderScheduler.rescheduleAll(requireContext());
+            Toast.makeText(requireContext(), R.string.settings_clear_data_failed,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Toast.makeText(requireContext(), R.string.settings_clear_data_done,
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private boolean cancelExistingReminders() {
+        final List<Schedule> schedules;
+        final List<Exam> exams;
+        final List<Assignment> assignments;
+        try {
+            schedules = new ScheduleDao(requireContext()).getAll();
+            exams = new ExamDao(requireContext()).getAll();
+            assignments = new AssignmentDao(requireContext()).getAll();
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to load reminder IDs before clearing data.", exception);
+            Toast.makeText(requireContext(), R.string.settings_data_reminders_cancel_failed,
+                    Toast.LENGTH_LONG).show();
+            return false;
+        }
+
+        boolean cancelled = true;
+        for (Schedule schedule : schedules) {
+            try {
+                ReminderScheduler.cancelReminder(requireContext(), schedule.getId());
+            } catch (RuntimeException exception) {
+                cancelled = false;
+                Log.e(TAG, "Failed to cancel schedule reminder " + schedule.getId(), exception);
+            }
+        }
+        for (Exam exam : exams) {
+            try {
+                ReminderScheduler.ScheduleResult result =
+                        ReminderScheduler.cancelExamReminder(requireContext(), exam.getId());
+                if (result == ReminderScheduler.ScheduleResult.FAILED
+                        || result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+                    cancelled = false;
+                }
+            } catch (RuntimeException exception) {
+                cancelled = false;
+                Log.e(TAG, "Failed to cancel exam reminder " + exam.getId(), exception);
+            }
+        }
+        for (Assignment assignment : assignments) {
+            try {
+                ReminderScheduler.ScheduleResult result =
+                        ReminderScheduler.cancelAssignmentReminder(
+                                requireContext(), assignment.getId());
+                if (result == ReminderScheduler.ScheduleResult.FAILED
+                        || result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+                    cancelled = false;
+                }
+            } catch (RuntimeException exception) {
+                cancelled = false;
+                Log.e(TAG, "Failed to cancel assignment reminder " + assignment.getId(), exception);
+            }
+        }
+
+        if (!cancelled) {
+            ReminderScheduler.rescheduleAll(requireContext());
+            Toast.makeText(requireContext(), R.string.settings_data_reminders_cancel_failed,
+                    Toast.LENGTH_LONG).show();
+        }
+        return cancelled;
+    }
+
+    private void showReminderRescheduleResult(ReminderScheduler.RescheduleSummary result,
+                                              int successMessage) {
+        if (result.getPermissionRequired() > 0 || result.getFailed() > 0) {
+            Toast.makeText(requireContext(), getString(
+                    R.string.settings_sample_data_reminder_issues,
+                    result.getScheduled(),
+                    result.getScheduledInexact(),
+                    result.getPermissionRequired(),
+                    result.getFailed()), Toast.LENGTH_LONG).show();
+        } else if (result.getScheduledInexact() == 0) {
+            Toast.makeText(requireContext(), successMessage, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(requireContext(), successMessage, Toast.LENGTH_SHORT).show();
+        }
+        showInexactReminderWarningIfNeeded(result);
+    }
+
+    private void showRescheduleSummary(ReminderScheduler.RescheduleSummary result) {
+        Toast.makeText(requireContext(), getString(
+                R.string.settings_reschedule_summary,
+                result.getScheduled(),
+                result.getScheduledInexact(),
+                result.getDisabled(),
+                result.getPermissionRequired(),
+                result.getFailed()), Toast.LENGTH_LONG).show();
+        showInexactReminderWarningIfNeeded(result);
+    }
+
+    private void showInexactReminderWarningIfNeeded(
+            ReminderScheduler.RescheduleSummary result) {
+        if (result.getScheduledInexact() > 0) {
+            Toast.makeText(requireContext(), R.string.reminder_inexact_warning,
+                    Toast.LENGTH_LONG).show();
         }
     }
 }

@@ -272,7 +272,9 @@ public class AddEditAssignmentActivity extends AppCompatActivity {
 
     private void showSaveResult(ReminderScheduler.ScheduleResult reminderResult,
                                 String successMessage) {
-        if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+        if (reminderResult == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
+            Toast.makeText(this, R.string.reminder_inexact_warning, Toast.LENGTH_LONG).show();
+        } else if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
             Toast.makeText(this, R.string.reminder_saved_permission_required,
                     Toast.LENGTH_LONG).show();
         } else if (reminderResult == ReminderScheduler.ScheduleResult.FAILED) {

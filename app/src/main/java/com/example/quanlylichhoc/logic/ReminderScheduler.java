@@ -55,6 +55,7 @@ public final class ReminderScheduler {
     /** Kết quả đặt một lịch nhắc; DISABLED có nghĩa là báo thức cũ đã được hủy. */
     public enum ScheduleResult {
         SCHEDULED,
+        SCHEDULED_INEXACT,
         DISABLED,
         PERMISSION_REQUIRED,
         FAILED
@@ -63,6 +64,7 @@ public final class ReminderScheduler {
     /** Thống kê kết quả khi đặt lại mọi loại lịch nhắc. */
     public static final class RescheduleSummary {
         private int scheduled;
+        private int scheduledInexact;
         private int disabled;
         private int permissionRequired;
         private int failed;
@@ -71,6 +73,9 @@ public final class ReminderScheduler {
             switch (result) {
                 case SCHEDULED:
                     scheduled++;
+                    break;
+                case SCHEDULED_INEXACT:
+                    scheduledInexact++;
                     break;
                 case DISABLED:
                     disabled++;
@@ -85,6 +90,7 @@ public final class ReminderScheduler {
         }
 
         public int getScheduled() { return scheduled; }
+        public int getScheduledInexact() { return scheduledInexact; }
         public int getDisabled() { return disabled; }
         public int getPermissionRequired() { return permissionRequired; }
         public int getFailed() { return failed; }
@@ -121,18 +127,24 @@ public final class ReminderScheduler {
             // Xóa lịch cũ trước khi tạo lịch mới để khi dữ liệu thay đổi hoặc đặt lịch lỗi,
             // báo thức cũ không tiếp tục nhắc theo giờ/thông tin đã lỗi thời.
             alarmManager.cancel(pendingIntent);
+            long triggerAt = computeNextTriggerTime(schedule, System.currentTimeMillis());
             if (!canScheduleExactAlarms(context)) {
-                Log.w(TAG, "Exact-alarm permission is required for schedule " + schedule.getId());
-                return ScheduleResult.PERMISSION_REQUIRED;
+                Log.w(TAG, "Exact-alarm permission is missing for schedule "
+                        + schedule.getId() + "; scheduling an inexact reminder.");
+                return setInexactAlarm(alarmManager, triggerAt, pendingIntent,
+                        "schedule " + schedule.getId());
             }
 
-            long triggerAt = computeNextTriggerTime(schedule, System.currentTimeMillis());
-            alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
-            return ScheduleResult.SCHEDULED;
-        } catch (SecurityException exception) {
-            Log.w(TAG, "Exact-alarm permission was denied while scheduling.", exception);
-            return ScheduleResult.PERMISSION_REQUIRED;
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
+                return ScheduleResult.SCHEDULED;
+            } catch (SecurityException exception) {
+                Log.w(TAG, "Exact-alarm permission was denied; attempting an inexact reminder.",
+                        exception);
+                return setInexactAlarm(alarmManager, triggerAt, pendingIntent,
+                        "schedule " + schedule.getId());
+            }
         } catch (RuntimeException exception) {
             Log.e(TAG, "Failed to schedule reminder for schedule " + schedule.getId(), exception);
             return ScheduleResult.FAILED;
@@ -221,18 +233,37 @@ public final class ReminderScheduler {
                 return ScheduleResult.DISABLED;
             }
             if (!canScheduleExactAlarms(context)) {
-                Log.w(TAG, "Exact-alarm permission is required for one-time reminder " + id);
-                return ScheduleResult.PERMISSION_REQUIRED;
+                Log.w(TAG, "Exact-alarm permission is missing for one-time reminder " + id
+                        + "; scheduling an inexact reminder.");
+                return setInexactAlarm(alarmManager, triggerAt, pendingIntent,
+                        "one-time reminder " + id);
             }
 
-            alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
-            return ScheduleResult.SCHEDULED;
-        } catch (SecurityException exception) {
-            Log.w(TAG, "Exact-alarm permission was denied while scheduling.", exception);
-            return ScheduleResult.PERMISSION_REQUIRED;
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
+                return ScheduleResult.SCHEDULED;
+            } catch (SecurityException exception) {
+                Log.w(TAG, "Exact-alarm permission was denied; attempting an inexact reminder.",
+                        exception);
+                return setInexactAlarm(alarmManager, triggerAt, pendingIntent,
+                        "one-time reminder " + id);
+            }
         } catch (RuntimeException exception) {
             Log.e(TAG, "Failed to schedule one-time reminder for ID " + id, exception);
+            return ScheduleResult.FAILED;
+        }
+    }
+
+    private static ScheduleResult setInexactAlarm(AlarmManager alarmManager, long triggerAt,
+                                                  PendingIntent pendingIntent,
+                                                  String reminderDescription) {
+        try {
+            alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
+            return ScheduleResult.SCHEDULED_INEXACT;
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to schedule inexact " + reminderDescription, exception);
             return ScheduleResult.FAILED;
         }
     }
