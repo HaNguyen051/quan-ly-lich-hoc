@@ -20,10 +20,12 @@ import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.ui.activity.AddEditAssignmentActivity;
 import com.example.quanlylichhoc.ui.activity.AddEditExamActivity;
+import com.example.quanlylichhoc.ui.activity.MainActivity;
 import com.example.quanlylichhoc.ui.adapter.AssignmentAdapter;
 import com.example.quanlylichhoc.ui.adapter.ExamAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.List;
@@ -105,13 +107,28 @@ public class DeadlineFragment extends Fragment {
                 intent.putExtra(AddEditAssignmentActivity.EXTRA_ASSIGNMENT_ID, assignment.getId());
                 startActivity(intent);
             }
+
+            @Override
+            public void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                           int totalCount, boolean allSelected) {
+                updateSelectionActions(selectionMode, selectedCount, totalCount, allSelected);
+            }
         });
 
         // Khởi tạo Adapter cho danh sách Lịch thi và mở form sửa khi bấm vào dòng
-        examAdapter = new ExamAdapter(exam -> {
-            Intent intent = new Intent(requireContext(), AddEditExamActivity.class);
-            intent.putExtra(AddEditExamActivity.EXTRA_EXAM_ID, exam.getId());
-            startActivity(intent);
+        examAdapter = new ExamAdapter(new ExamAdapter.OnExamActionListener() {
+            @Override
+            public void onItemClick(Exam exam) {
+                Intent intent = new Intent(requireContext(), AddEditExamActivity.class);
+                intent.putExtra(AddEditExamActivity.EXTRA_EXAM_ID, exam.getId());
+                startActivity(intent);
+            }
+
+            @Override
+            public void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                           int totalCount, boolean allSelected) {
+                updateSelectionActions(selectionMode, selectedCount, totalCount, allSelected);
+            }
         });
 
         // Gắn sẵn adapter bài tập mặc định khi mở tab
@@ -122,6 +139,8 @@ public class DeadlineFragment extends Fragment {
         toggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             // Chỉ xử lý khi nút được chọn (bỏ qua sự kiện bỏ chọn của nút cũ)
             if (!isChecked) return;
+            assignmentAdapter.setSelectionMode(false);
+            examAdapter.setSelectionMode(false);
             //showingAssignments = (checkedId == R.id.btn_tab_assignments);
             //loadData();
             // Theo quy ước nhóm: dùng if / else if thay vì switch với R.id.*
@@ -184,6 +203,168 @@ public class DeadlineFragment extends Fragment {
         } else if (result == ReminderScheduler.ScheduleResult.FAILED) {
             Toast.makeText(requireContext(), R.string.reminder_updated_failed,
                     Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void updateSelectionActions(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        if (!(getActivity() instanceof MainActivity)) {
+            return;
+        }
+        MainActivity activity = (MainActivity) getActivity();
+        if (!selectionMode) {
+            activity.hideSelectionActions();
+            return;
+        }
+        activity.showSelectionActions(selectedCount, totalCount, allSelected,
+                new MainActivity.SelectionActionsListener() {
+                    @Override
+                    public void onSelectAll(boolean selected) {
+                        if (showingAssignments) {
+                            assignmentAdapter.setAllSelected(selected);
+                        } else {
+                            examAdapter.setAllSelected(selected);
+                        }
+                    }
+
+                    @Override
+                    public void onDeleteSelected() {
+                        if (showingAssignments) {
+                            showDeleteAssignmentsConfirmation(
+                                    assignmentAdapter.getSelectedAssignments());
+                        } else {
+                            showDeleteExamsConfirmation(examAdapter.getSelectedExams());
+                        }
+                    }
+
+                    @Override
+                    public void onCancelSelection() {
+                        clearCurrentSelection();
+                    }
+                });
+    }
+
+    private void clearCurrentSelection() {
+        if (showingAssignments) {
+            assignmentAdapter.setSelectionMode(false);
+        } else {
+            examAdapter.setSelectionMode(false);
+        }
+    }
+
+    private void showDeleteAssignmentsConfirmation(List<Assignment> selected) {
+        if (selected.isEmpty()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.title_delete_selected_confirmation)
+                .setMessage(getString(R.string.message_delete_selected_assignments,
+                        selected.size()))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete_selected,
+                        (dialog, which) -> deleteSelectedAssignments(selected))
+                .show();
+    }
+
+    private void deleteSelectedAssignments(List<Assignment> selected) {
+        int deletedCount = 0;
+        int failedCount = 0;
+        int reminderFailureCount = 0;
+        for (Assignment assignment : selected) {
+            final int deletedRows;
+            try {
+                deletedRows = assignmentDao.delete(assignment.getId());
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Failed to delete assignment " + assignment.getId(), exception);
+                failedCount++;
+                continue;
+            }
+            if (deletedRows <= 0) {
+                failedCount++;
+                continue;
+            }
+            deletedCount++;
+            try {
+                if (ReminderScheduler.cancelAssignmentReminder(
+                        requireContext(), assignment.getId())
+                        == ReminderScheduler.ScheduleResult.FAILED) {
+                    reminderFailureCount++;
+                }
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Assignment was deleted but its reminder could not be cancelled.",
+                        exception);
+                reminderFailureCount++;
+            }
+        }
+        assignmentAdapter.setSelectionMode(false);
+        loadData();
+        showBulkDeleteResult(deletedCount, failedCount, reminderFailureCount,
+                R.string.info_selected_assignments_deleted);
+    }
+
+    private void showDeleteExamsConfirmation(List<Exam> selected) {
+        if (selected.isEmpty()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.title_delete_selected_confirmation)
+                .setMessage(getString(R.string.message_delete_selected_exams, selected.size()))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete_selected,
+                        (dialog, which) -> deleteSelectedExams(selected))
+                .show();
+    }
+
+    private void deleteSelectedExams(List<Exam> selected) {
+        int deletedCount = 0;
+        int failedCount = 0;
+        int reminderFailureCount = 0;
+        for (Exam exam : selected) {
+            final int deletedRows;
+            try {
+                deletedRows = examDao.delete(exam.getId());
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Failed to delete exam " + exam.getId(), exception);
+                failedCount++;
+                continue;
+            }
+            if (deletedRows <= 0) {
+                failedCount++;
+                continue;
+            }
+            deletedCount++;
+            try {
+                if (ReminderScheduler.cancelExamReminder(requireContext(), exam.getId())
+                        == ReminderScheduler.ScheduleResult.FAILED) {
+                    reminderFailureCount++;
+                }
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Exam was deleted but its reminder could not be cancelled.",
+                        exception);
+                reminderFailureCount++;
+            }
+        }
+        examAdapter.setSelectionMode(false);
+        loadData();
+        showBulkDeleteResult(deletedCount, failedCount, reminderFailureCount,
+                R.string.info_selected_exams_deleted);
+    }
+
+    private void showBulkDeleteResult(int deletedCount, int failedCount,
+                                      int reminderFailureCount, int successMessage) {
+        if (failedCount > 0) {
+            Toast.makeText(requireContext(),
+                    getString(R.string.error_selected_items_delete_partial,
+                            deletedCount, failedCount),
+                    Toast.LENGTH_LONG).show();
+        } else if (reminderFailureCount > 0) {
+            Toast.makeText(requireContext(),
+                    getString(R.string.error_selected_reminders_cancel_partial,
+                            deletedCount, reminderFailureCount),
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(requireContext(), getString(successMessage, deletedCount),
+                    Toast.LENGTH_SHORT).show();
         }
     }
 }

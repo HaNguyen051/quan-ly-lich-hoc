@@ -19,6 +19,7 @@ import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.ui.activity.AddEditSubjectActivity;
+import com.example.quanlylichhoc.ui.activity.MainActivity;
 import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -70,8 +71,13 @@ public class WeekFragment extends Fragment {
 
             @Override
             public void onScheduleLongClick(Schedule schedule) {
-                ScheduleActionHelper.showDeleteConfirmation(
-                        WeekFragment.this, schedule, scheduleDao, WeekFragment.this::loadData);
+                // Adapter đã vào chế độ chọn và đánh dấu buổi học được nhấn giữ.
+            }
+
+            @Override
+            public void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                           int totalCount, boolean allSelected) {
+                updateSelectionActions(selectionMode, selectedCount, totalCount, allSelected);
             }
         });
         rvSchedules.setAdapter(scheduleAdapter);
@@ -117,6 +123,7 @@ public class WeekFragment extends Fragment {
             dayButtons.add(dayButton);
 
             dayButton.setOnClickListener(button -> {
+                scheduleAdapter.setSelectionMode(false);
                 selectedDay = day;
                 updateDayButtonStates();
                 loadData();
@@ -164,5 +171,39 @@ public class WeekFragment extends Fragment {
         layoutParams.topMargin = marginTop;
         emptyView.setLayoutParams(layoutParams);
         return emptyView;
+    }
+
+    private void updateSelectionActions(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        if (!(getActivity() instanceof MainActivity)) {
+            return;
+        }
+        MainActivity activity = (MainActivity) getActivity();
+        if (!selectionMode) {
+            activity.hideSelectionActions();
+            return;
+        }
+        activity.showSelectionActions(selectedCount, totalCount, allSelected,
+                new MainActivity.SelectionActionsListener() {
+                    @Override
+                    public void onSelectAll(boolean selected) {
+                        scheduleAdapter.setAllSelected(selected);
+                    }
+
+                    @Override
+                    public void onDeleteSelected() {
+                        ScheduleActionHelper.showBulkDeleteConfirmation(
+                                WeekFragment.this, scheduleAdapter.getSelectedSchedules(),
+                                scheduleDao, () -> {
+                                    scheduleAdapter.setSelectionMode(false);
+                                    loadData();
+                                });
+                    }
+
+                    @Override
+                    public void onCancelSelection() {
+                        scheduleAdapter.setSelectionMode(false);
+                    }
+                });
     }
 }

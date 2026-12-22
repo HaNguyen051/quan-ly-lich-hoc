@@ -9,10 +9,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -30,6 +33,8 @@ import com.example.quanlylichhoc.util.NotificationHelper;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.snackbar.Snackbar;
 
 /**
@@ -51,6 +56,17 @@ public class MainActivity extends AppCompatActivity {
 
     private MaterialToolbar toolbar;
     private BottomNavigationView bottomNav;
+    private View selectionActionsView;
+    private MaterialCheckBox selectAllCheckbox;
+    private MaterialButton deleteSelectedButton;
+    private SelectionActionsListener selectionActionsListener;
+    private OnBackPressedCallback selectionBackCallback;
+
+    public interface SelectionActionsListener {
+        void onSelectAll(boolean selected);
+        void onDeleteSelected();
+        void onCancelSelection();
+    }
 
     /** Xin quyền thông báo (Android 13+); nếu bị từ chối sẽ giải thích và hướng tới Cài đặt. */
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
@@ -76,6 +92,13 @@ public class MainActivity extends AppCompatActivity {
 
         toolbar = findViewById(R.id.toolbar);
         bottomNav = findViewById(R.id.bottom_nav);
+        selectionBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                cancelSelectionMode();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
         setupWindowInsets();
 
         bottomNav.setOnItemSelectedListener(item -> {
@@ -95,11 +118,74 @@ public class MainActivity extends AppCompatActivity {
 
     /** Hiện Fragment ứng với tab được chọn. */
     private void showTab(int itemId) {
+        cancelSelectionMode();
         getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.fragment_container, createFragmentFor(itemId))
                 .commit();
         toolbar.setTitle(getTitleFor(itemId));
+    }
+
+    public void showSelectionActions(int selectedCount, int totalCount, boolean allSelected,
+                                     SelectionActionsListener listener) {
+        if (selectionActionsView == null) {
+            selectionActionsView = getLayoutInflater().inflate(
+                    R.layout.view_selection_toolbar_actions, toolbar, false);
+            selectAllCheckbox = selectionActionsView.findViewById(R.id.cb_select_all);
+            deleteSelectedButton = selectionActionsView.findViewById(R.id.btn_delete_selected);
+            toolbar.addView(selectionActionsView,
+                    new MaterialToolbar.LayoutParams(
+                            MaterialToolbar.LayoutParams.WRAP_CONTENT,
+                            MaterialToolbar.LayoutParams.MATCH_PARENT,
+                            Gravity.END | Gravity.CENTER_VERTICAL));
+        }
+
+        selectionActionsListener = listener;
+        toolbar.setTitle(getString(R.string.selection_count, selectedCount));
+        toolbar.setNavigationIcon(R.drawable.ic_close);
+        toolbar.setNavigationContentDescription(R.string.selection_close_description);
+        toolbar.setNavigationOnClickListener(view -> cancelSelectionMode());
+        selectAllCheckbox.setOnCheckedChangeListener(null);
+        selectAllCheckbox.setChecked(allSelected);
+        selectAllCheckbox.setEnabled(totalCount > 0);
+        selectAllCheckbox.setOnCheckedChangeListener(
+                (buttonView, checked) -> {
+                    if (selectionActionsListener != null) {
+                        selectionActionsListener.onSelectAll(checked);
+                    }
+                });
+        deleteSelectedButton.setEnabled(selectedCount > 0);
+        deleteSelectedButton.setOnClickListener(view -> {
+            if (selectionActionsListener != null && selectedCount > 0) {
+                selectionActionsListener.onDeleteSelected();
+            }
+        });
+        selectionBackCallback.setEnabled(true);
+    }
+
+    public void hideSelectionActions() {
+        if (selectionActionsView != null) {
+            toolbar.removeView(selectionActionsView);
+            selectionActionsView = null;
+            selectAllCheckbox = null;
+            deleteSelectedButton = null;
+        }
+        selectionActionsListener = null;
+        toolbar.setNavigationIcon(null);
+        toolbar.setNavigationOnClickListener(null);
+        selectionBackCallback.setEnabled(false);
+    }
+
+    private void cancelSelectionMode() {
+        SelectionActionsListener listener = selectionActionsListener;
+        selectionActionsListener = null;
+        if (listener != null) {
+            listener.onCancelSelection();
+        }
+        hideSelectionActions();
+        if (bottomNav != null) {
+            toolbar.setTitle(getTitleFor(bottomNav.getSelectedItemId()));
+        }
     }
 
     private Fragment createFragmentFor(int itemId) {

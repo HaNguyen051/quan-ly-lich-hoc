@@ -14,9 +14,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.model.Schedule;
+import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Hiển thị các buổi học và chuyển tiếp thao tác trên buổi học ra màn hình gọi.
@@ -28,6 +31,8 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
 
     private final List<Schedule> schedules = new ArrayList<>();
     private final OnScheduleInteractionListener listener;
+    private final Set<Long> selectedIds = new HashSet<>();
+    private boolean selectionMode;
 
     public ScheduleAdapter(OnScheduleInteractionListener listener) {
         this.listener = listener;
@@ -39,7 +44,46 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
         if (schedules != null) {
             this.schedules.addAll(schedules);
         }
+        Set<Long> visibleIds = new HashSet<>();
+        for (Schedule schedule : this.schedules) {
+            visibleIds.add(schedule.getId());
+        }
+        selectedIds.retainAll(visibleIds);
         notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setSelectionMode(boolean enabled) {
+        if (selectionMode == enabled) {
+            return;
+        }
+        selectionMode = enabled;
+        if (!enabled) {
+            selectedIds.clear();
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setAllSelected(boolean selected) {
+        selectedIds.clear();
+        if (selected) {
+            for (Schedule schedule : schedules) {
+                selectedIds.add(schedule.getId());
+            }
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public List<Schedule> getSelectedSchedules() {
+        List<Schedule> selected = new ArrayList<>();
+        for (Schedule schedule : schedules) {
+            if (selectedIds.contains(schedule.getId())) {
+                selected.add(schedule);
+            }
+        }
+        return selected;
     }
 
     @NonNull
@@ -66,6 +110,10 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
         void onScheduleClick(Schedule schedule);
 
         void onScheduleLongClick(Schedule schedule);
+
+        default void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        }
     }
 
     class ScheduleViewHolder extends RecyclerView.ViewHolder {
@@ -75,6 +123,7 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
         private final TextView startTime;
         private final TextView endTime;
         private final TextView room;
+        private final MaterialCheckBox selectionCheckbox;
         private Schedule schedule;
 
         ScheduleViewHolder(@NonNull View itemView) {
@@ -84,25 +133,52 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
             startTime = itemView.findViewById(R.id.tv_schedule_start_time);
             endTime = itemView.findViewById(R.id.tv_schedule_end_time);
             room = itemView.findViewById(R.id.tv_schedule_room);
+            selectionCheckbox = itemView.findViewById(R.id.cb_schedule_select);
 
             itemView.setOnClickListener(view -> {
-                if (listener != null && schedule != null
-                        && getBindingAdapterPosition() != RecyclerView.NO_POSITION) {
+                if (schedule == null || getBindingAdapterPosition() == RecyclerView.NO_POSITION) {
+                    return;
+                }
+                if (selectionMode) {
+                    toggleSelection(schedule.getId());
+                } else if (listener != null) {
                     listener.onScheduleClick(schedule);
                 }
             });
             itemView.setOnLongClickListener(view -> {
-                if (listener == null || schedule == null
-                        || getBindingAdapterPosition() == RecyclerView.NO_POSITION) {
+                if (schedule == null || getBindingAdapterPosition() == RecyclerView.NO_POSITION) {
                     return false;
                 }
-                listener.onScheduleLongClick(schedule);
+                if (!selectionMode) {
+                    selectionMode = true;
+                    selectedIds.add(schedule.getId());
+                    notifyDataSetChanged();
+                    notifySelectionChanged();
+                    if (listener != null) {
+                        listener.onScheduleLongClick(schedule);
+                    }
+                }
                 return true;
+            });
+            selectionCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (schedule != null && selectionMode
+                        && selectedIds.contains(schedule.getId()) != isChecked) {
+                    toggleSelection(schedule.getId());
+                }
             });
         }
 
         void bind(Schedule schedule) {
             this.schedule = schedule;
+            selectionCheckbox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+            selectionCheckbox.setOnCheckedChangeListener(null);
+            selectionCheckbox.setChecked(schedule != null && selectedIds.contains(schedule.getId()));
+            selectionCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (this.schedule != null && selectionMode
+                        && selectedIds.contains(this.schedule.getId()) != isChecked) {
+                    toggleSelection(this.schedule.getId());
+                }
+            });
             subjectName.setText(schedule == null ? null : schedule.getSubjectName());
             startTime.setText(schedule == null ? null : schedule.getStartTime());
             endTime.setText(schedule == null ? null : schedule.getEndTime());
@@ -114,6 +190,25 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(color);
             subjectColorDot.setBackground(dot);
+        }
+    }
+
+    private void toggleSelection(long id) {
+        if (!selectionMode) {
+            return;
+        }
+        if (!selectedIds.add(id)) {
+            selectedIds.remove(id);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    private void notifySelectionChanged() {
+        if (listener != null) {
+            int selectedCount = getSelectedSchedules().size();
+            listener.onSelectionChanged(selectionMode, selectedCount, schedules.size(),
+                    !schedules.isEmpty() && selectedCount == schedules.size());
         }
     }
 

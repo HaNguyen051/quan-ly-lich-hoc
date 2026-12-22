@@ -114,13 +114,15 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_assignment_delete"
+                style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/action_delete_assignment"
                 android:textColor="@color/brand_danger"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:strokeColor="@color/brand_danger" />
 
             <Button
                 android:id="@+id/btn_assignment_cancel"

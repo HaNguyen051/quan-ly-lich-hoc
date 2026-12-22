@@ -16,7 +16,9 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -29,10 +31,16 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
     public interface OnAssignmentActionListener {
         void onCheckedChanged(Assignment assignment, boolean isChecked);
         void onItemClick(Assignment assignment);
+
+        default void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        }
     }
 
     private final List<Assignment> items = new ArrayList<>();
     private final OnAssignmentActionListener listener;
+    private final Set<Long> selectedIds = new HashSet<>();
+    private boolean selectionMode;
 
     public AssignmentAdapter(OnAssignmentActionListener listener) {
         this.listener = listener;
@@ -43,7 +51,46 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
         if (newItems != null) {
             items.addAll(newItems);
         }
+        Set<Long> visibleIds = new HashSet<>();
+        for (Assignment item : items) {
+            visibleIds.add(item.getId());
+        }
+        selectedIds.retainAll(visibleIds);
         notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setSelectionMode(boolean enabled) {
+        if (selectionMode == enabled) {
+            return;
+        }
+        selectionMode = enabled;
+        if (!enabled) {
+            selectedIds.clear();
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setAllSelected(boolean selected) {
+        selectedIds.clear();
+        if (selected) {
+            for (Assignment item : items) {
+                selectedIds.add(item.getId());
+            }
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public List<Assignment> getSelectedAssignments() {
+        List<Assignment> selected = new ArrayList<>();
+        for (Assignment item : items) {
+            if (selectedIds.contains(item.getId())) {
+                selected.add(item);
+            }
+        }
+        return selected;
     }
 
     @NonNull
@@ -67,6 +114,7 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
     class AssignmentViewHolder extends RecyclerView.ViewHolder {
 
         private final MaterialCheckBox cbDone;
+        private final MaterialCheckBox cbSelect;
         private final TextView tvTitle;
         private final TextView tvSubject;
         private final TextView tvDeadline;
@@ -75,6 +123,7 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
         AssignmentViewHolder(@NonNull View itemView) {
             super(itemView);
             cbDone = itemView.findViewById(R.id.cb_assignment_done);
+            cbSelect = itemView.findViewById(R.id.cb_assignment_select);
             tvTitle = itemView.findViewById(R.id.tv_assignment_title);
             tvSubject = itemView.findViewById(R.id.tv_assignment_subject);
             tvDeadline = itemView.findViewById(R.id.tv_assignment_deadline);
@@ -93,6 +142,9 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
             tvRemaining.setText(buildRemainingText(item));
 
             cbDone.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (selectionMode) {
+                    return;
+                }
                 applyDoneStyle(isChecked);
                 if (listener != null) {
                     listener.onCheckedChanged(item, isChecked);
@@ -100,10 +152,30 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
             });
 
             itemView.setOnClickListener(v -> {
-                if (listener != null) {
+                if (selectionMode) {
+                    toggleSelection(item.getId());
+                } else if (listener != null) {
                     listener.onItemClick(item);
                 }
             });
+            itemView.setOnLongClickListener(v -> {
+                if (!selectionMode) {
+                    selectionMode = true;
+                    selectedIds.add(item.getId());
+                    notifyDataSetChanged();
+                    notifySelectionChanged();
+                }
+                return true;
+            });
+            cbSelect.setOnCheckedChangeListener(null);
+            cbSelect.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+            cbSelect.setChecked(selectedIds.contains(item.getId()));
+            cbSelect.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (selectionMode && selectedIds.contains(item.getId()) != isChecked) {
+                    toggleSelection(item.getId());
+                }
+            });
+            cbDone.setEnabled(!selectionMode);
         }
 
         private void applyDoneStyle(boolean isDone) {
@@ -142,6 +214,25 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.As
                 return hours > 0 ? "Còn " + hours + " giờ" : "Sắp hết hạn";
             }
             return "Còn " + days + " ngày";
+        }
+    }
+
+    private void toggleSelection(long id) {
+        if (!selectionMode) {
+            return;
+        }
+        if (!selectedIds.add(id)) {
+            selectedIds.remove(id);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    private void notifySelectionChanged() {
+        if (listener != null) {
+            int selectedCount = getSelectedAssignments().size();
+            listener.onSelectionChanged(selectionMode, selectedCount, items.size(),
+                    !items.isEmpty() && selectedCount == items.size());
         }
     }
 }

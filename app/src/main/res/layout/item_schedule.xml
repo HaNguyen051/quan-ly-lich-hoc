@@ -12,6 +12,14 @@
     android:orientation="horizontal"
     android:padding="12dp">
 
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/cb_schedule_select"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:visibility="gone" />
+
     <View
         android:id="@+id/view_schedule_subject_color"
         android:layout_width="12dp"

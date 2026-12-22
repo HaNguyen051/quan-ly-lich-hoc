@@ -14,6 +14,7 @@ import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.dao.AssignmentDao;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.data.model.Schedule;
+import com.example.quanlylichhoc.ui.activity.MainActivity;
 import com.example.quanlylichhoc.ui.adapter.ScheduleAdapter;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 
@@ -59,8 +60,13 @@ public class TodayFragment extends Fragment {
 
             @Override
             public void onScheduleLongClick(Schedule schedule) {
-                ScheduleActionHelper.showDeleteConfirmation(
-                        TodayFragment.this, schedule, scheduleDao, TodayFragment.this::loadData);
+                // Adapter đã vào chế độ chọn và đánh dấu buổi học được nhấn giữ.
+            }
+
+            @Override
+            public void onSelectionChanged(boolean selectionMode, int selectedCount,
+                                           int totalCount, boolean allSelected) {
+                updateSelectionActions(selectionMode, selectedCount, totalCount, allSelected);
             }
         });
         rvSchedules.setAdapter(scheduleAdapter);
@@ -83,5 +89,39 @@ public class TodayFragment extends Fragment {
         tvEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         rvSchedules.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         scheduleAdapter.setData(todaySchedules);
+    }
+
+    private void updateSelectionActions(boolean selectionMode, int selectedCount,
+                                        int totalCount, boolean allSelected) {
+        if (!(getActivity() instanceof MainActivity)) {
+            return;
+        }
+        MainActivity activity = (MainActivity) getActivity();
+        if (!selectionMode) {
+            activity.hideSelectionActions();
+            return;
+        }
+        activity.showSelectionActions(selectedCount, totalCount, allSelected,
+                new MainActivity.SelectionActionsListener() {
+                    @Override
+                    public void onSelectAll(boolean selected) {
+                        scheduleAdapter.setAllSelected(selected);
+                    }
+
+                    @Override
+                    public void onDeleteSelected() {
+                        ScheduleActionHelper.showBulkDeleteConfirmation(
+                                TodayFragment.this, scheduleAdapter.getSelectedSchedules(),
+                                scheduleDao, () -> {
+                                    scheduleAdapter.setSelectionMode(false);
+                                    loadData();
+                                });
+                    }
+
+                    @Override
+                    public void onCancelSelection() {
+                        scheduleAdapter.setSelectionMode(false);
+                    }
+                });
     }
 }

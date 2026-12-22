@@ -15,6 +15,8 @@ import com.example.quanlylichhoc.ui.activity.AddEditSubjectActivity;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.List;
+
 /**
  * Mở form sửa và xác nhận xóa buổi học dùng chung cho các tab lịch.
  * Phụ trách: Đào Trung Hiếu
@@ -50,6 +52,69 @@ final class ScheduleActionHelper {
                         (dialog, which) -> deleteSchedule(
                                 context, schedule, scheduleDao, onDeleted))
                 .show();
+    }
+
+    static void showBulkDeleteConfirmation(Fragment fragment, List<Schedule> schedules,
+                                           ScheduleDao scheduleDao, Runnable onDeleted) {
+        if (schedules == null || schedules.isEmpty()) {
+            return;
+        }
+        Context context = fragment.requireContext();
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.title_delete_selected_confirmation)
+                .setMessage(context.getString(
+                        R.string.message_delete_selected_schedules, schedules.size()))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete_selected,
+                        (dialog, which) -> deleteSchedules(
+                                context, schedules, scheduleDao, onDeleted))
+                .show();
+    }
+
+    private static void deleteSchedules(Context context, List<Schedule> schedules,
+                                        ScheduleDao scheduleDao, Runnable onDeleted) {
+        int deletedCount = 0;
+        int failedCount = 0;
+        int reminderFailureCount = 0;
+        for (Schedule schedule : schedules) {
+            final int deletedRows;
+            try {
+                deletedRows = scheduleDao.delete(schedule.getId());
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Failed to delete schedule " + schedule.getId(), exception);
+                failedCount++;
+                continue;
+            }
+            if (deletedRows <= 0) {
+                failedCount++;
+                continue;
+            }
+            deletedCount++;
+            try {
+                ReminderScheduler.cancelReminder(context, schedule.getId());
+            } catch (RuntimeException exception) {
+                Log.e(TAG, "Schedule was deleted but its reminder could not be cancelled.",
+                        exception);
+                reminderFailureCount++;
+            }
+        }
+
+        onDeleted.run();
+        if (failedCount > 0) {
+            Toast.makeText(context,
+                    context.getString(R.string.error_selected_items_delete_partial,
+                            deletedCount, failedCount),
+                    Toast.LENGTH_LONG).show();
+        } else if (reminderFailureCount > 0) {
+            Toast.makeText(context,
+                    context.getString(R.string.error_selected_reminders_cancel_partial,
+                            deletedCount, reminderFailureCount),
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(context,
+                    context.getString(R.string.info_selected_schedules_deleted, deletedCount),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static void deleteSchedule(Context context, Schedule schedule,
