@@ -254,6 +254,8 @@ public class AddEditExamActivity extends AppCompatActivity {
                                 String successMessage) {
         if (reminderResult == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
             Toast.makeText(this, R.string.reminder_inexact_warning, Toast.LENGTH_LONG).show();
+        } else if (reminderResult == ReminderScheduler.ScheduleResult.TOO_SOON) {
+            Toast.makeText(this, R.string.reminder_too_soon, Toast.LENGTH_LONG).show();
         } else if (reminderResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
             Toast.makeText(this, R.string.reminder_saved_permission_required,
                     Toast.LENGTH_LONG).show();

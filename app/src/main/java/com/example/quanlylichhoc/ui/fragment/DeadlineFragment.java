@@ -175,6 +175,9 @@ public class DeadlineFragment extends Fragment {
         if (result == ReminderScheduler.ScheduleResult.SCHEDULED_INEXACT) {
             Toast.makeText(requireContext(), R.string.reminder_inexact_warning,
                     Toast.LENGTH_LONG).show();
+        } else if (result == ReminderScheduler.ScheduleResult.TOO_SOON) {
+            Toast.makeText(requireContext(), R.string.reminder_too_soon,
+                    Toast.LENGTH_LONG).show();
         } else if (result == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
             Toast.makeText(requireContext(), R.string.reminder_updated_permission_required,
                     Toast.LENGTH_LONG).show();

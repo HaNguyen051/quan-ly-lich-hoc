@@ -47,6 +47,8 @@ public final class ReminderScheduler {
 
     /** Khoảng nhắc một lần cho lịch thi và bài tập: 24 giờ trước thời điểm đã lưu. */
     public static final int ONE_TIME_REMINDER_MINUTES_BEFORE = 24 * 60;
+    /** Mốc nhắc dự phòng khi mốc 24 giờ đã qua. */
+    public static final int FALLBACK_REMINDER_MINUTES_BEFORE = 60;
 
     private static final String DATE_TIME_PATTERN = "yyyy-MM-dd HH:mm";
     private static final Pattern DATE_TIME_FORMAT_PATTERN =
@@ -56,9 +58,38 @@ public final class ReminderScheduler {
     public enum ScheduleResult {
         SCHEDULED,
         SCHEDULED_INEXACT,
+        TOO_SOON,
         DISABLED,
         PERMISSION_REQUIRED,
         FAILED
+    }
+
+    /** Kết quả thuần khi chọn thời điểm nhắc một lần. */
+    public enum OneTimeReminderStatus {
+        SCHEDULE_24_HOURS,
+        SCHEDULE_1_HOUR,
+        TOO_SOON,
+        ALREADY_PASSED,
+        INVALID
+    }
+
+    /** Kết quả chọn mốc nhắc, có thể kiểm thử mà không cần Android framework. */
+    public static final class OneTimeReminderPlan {
+        private final OneTimeReminderStatus status;
+        private final long triggerAtMillis;
+
+        private OneTimeReminderPlan(OneTimeReminderStatus status, long triggerAtMillis) {
+            this.status = status;
+            this.triggerAtMillis = triggerAtMillis;
+        }
+
+        public OneTimeReminderStatus getStatus() {
+            return status;
+        }
+
+        public long getTriggerAtMillis() {
+            return triggerAtMillis;
+        }
     }
 
     /** Thống kê kết quả khi đặt lại mọi loại lịch nhắc. */
@@ -77,6 +108,7 @@ public final class ReminderScheduler {
                 case SCHEDULED_INEXACT:
                     scheduledInexact++;
                     break;
+                case TOO_SOON:
                 case DISABLED:
                     disabled++;
                     break;
@@ -208,13 +240,6 @@ public final class ReminderScheduler {
     private static ScheduleResult scheduleOneTimeReminder(Context context, long id,
                                                           String dateTime, String action,
                                                           String extraName) {
-        Date reminderTime = parseDateTime(dateTime);
-        if (reminderTime == null) {
-            cancelOneTimeReminder(context, id, action, extraName);
-            Log.e(TAG, "Cannot schedule one-time reminder with invalid date/time for ID " + id);
-            return ScheduleResult.FAILED;
-        }
-
         AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
         if (alarmManager == null) {
             Log.e(TAG, "AlarmManager service is unavailable.");
@@ -226,12 +251,22 @@ public final class ReminderScheduler {
                     context, id, action, extraName);
             alarmManager.cancel(pendingIntent);
 
-            long triggerAt = computeOneTimeTriggerTime(
-                    dateTime, ONE_TIME_REMINDER_MINUTES_BEFORE, System.currentTimeMillis());
-            if (triggerAt < 0) {
+            OneTimeReminderPlan plan =
+                    computeOneTimeReminderPlan(dateTime, System.currentTimeMillis());
+            if (plan.getStatus() == OneTimeReminderStatus.INVALID) {
+                pendingIntent.cancel();
+                Log.e(TAG, "Cannot schedule one-time reminder with invalid date/time for ID " + id);
+                return ScheduleResult.FAILED;
+            }
+            if (plan.getStatus() == OneTimeReminderStatus.ALREADY_PASSED) {
                 pendingIntent.cancel();
                 return ScheduleResult.DISABLED;
             }
+            if (plan.getStatus() == OneTimeReminderStatus.TOO_SOON) {
+                pendingIntent.cancel();
+                return ScheduleResult.TOO_SOON;
+            }
+            long triggerAt = plan.getTriggerAtMillis();
             if (!canScheduleExactAlarms(context)) {
                 Log.w(TAG, "Exact-alarm permission is missing for one-time reminder " + id
                         + "; scheduling an inexact reminder.");
@@ -307,6 +342,35 @@ public final class ReminderScheduler {
         }
         long triggerAt = scheduledTime.getTime() - remindBeforeMinutes * 60_000L;
         return triggerAt < nowMillis ? -1L : triggerAt;
+    }
+
+    /**
+     * Chọn nhắc trước 24 giờ; nếu mốc đó đã qua thì chọn trước 1 giờ.
+     * Nếu hạn chưa tới nhưng mốc 1 giờ cũng đã qua, không đặt nhắc.
+     */
+    public static OneTimeReminderPlan computeOneTimeReminderPlan(String dateTime,
+                                                                 long nowMillis) {
+        Date dueTime = parseDateTime(dateTime);
+        if (dueTime == null) {
+            return new OneTimeReminderPlan(OneTimeReminderStatus.INVALID, -1L);
+        }
+
+        long dueAt = dueTime.getTime();
+        long dayBefore = dueAt
+                - ONE_TIME_REMINDER_MINUTES_BEFORE * 60_000L;
+        if (dayBefore >= nowMillis) {
+            return new OneTimeReminderPlan(OneTimeReminderStatus.SCHEDULE_24_HOURS, dayBefore);
+        }
+
+        long hourBefore = dueAt - FALLBACK_REMINDER_MINUTES_BEFORE * 60_000L;
+        if (hourBefore >= nowMillis) {
+            return new OneTimeReminderPlan(OneTimeReminderStatus.SCHEDULE_1_HOUR, hourBefore);
+        }
+
+        OneTimeReminderStatus status = dueAt > nowMillis
+                ? OneTimeReminderStatus.TOO_SOON
+                : OneTimeReminderStatus.ALREADY_PASSED;
+        return new OneTimeReminderPlan(status, -1L);
     }
 
     private static Date parseDateTime(String dateTime) {

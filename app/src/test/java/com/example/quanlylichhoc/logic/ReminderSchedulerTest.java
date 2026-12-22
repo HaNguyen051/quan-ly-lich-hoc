@@ -127,6 +127,72 @@ public class ReminderSchedulerTest {
                 "2026-03-05 10:00", -1, now.getTimeInMillis()));
     }
 
+    @Test
+    public void oneTimeReminderPlanUsesTwentyFourHourMarkWhenItIsStillAvailable() {
+        Calendar now = calendar(2026, Calendar.MARCH, 5, 8, 0);
+        Calendar expectedTrigger = calendar(2026, Calendar.MARCH, 5, 10, 0);
+
+        ReminderScheduler.OneTimeReminderPlan plan =
+                ReminderScheduler.computeOneTimeReminderPlan(
+                        "2026-03-06 10:00", now.getTimeInMillis());
+
+        assertEquals(ReminderScheduler.OneTimeReminderStatus.SCHEDULE_24_HOURS,
+                plan.getStatus());
+        assertEquals(expectedTrigger.getTimeInMillis(), plan.getTriggerAtMillis());
+    }
+
+    @Test
+    public void oneTimeReminderPlanFallsBackToOneHourMarkWhenDayMarkPassed() {
+        Calendar now = calendar(2026, Calendar.MARCH, 5, 8, 0);
+        Calendar expectedTrigger = calendar(2026, Calendar.MARCH, 5, 9, 0);
+
+        ReminderScheduler.OneTimeReminderPlan plan =
+                ReminderScheduler.computeOneTimeReminderPlan(
+                        "2026-03-05 10:00", now.getTimeInMillis());
+
+        assertEquals(ReminderScheduler.OneTimeReminderStatus.SCHEDULE_1_HOUR,
+                plan.getStatus());
+        assertEquals(expectedTrigger.getTimeInMillis(), plan.getTriggerAtMillis());
+    }
+
+    @Test
+    public void oneTimeReminderPlanAllowsOneHourMarkExactlyAtNow() {
+        Calendar now = calendar(2026, Calendar.MARCH, 5, 9, 0);
+
+        ReminderScheduler.OneTimeReminderPlan plan =
+                ReminderScheduler.computeOneTimeReminderPlan(
+                        "2026-03-05 10:00", now.getTimeInMillis());
+
+        assertEquals(ReminderScheduler.OneTimeReminderStatus.SCHEDULE_1_HOUR,
+                plan.getStatus());
+        assertEquals(now.getTimeInMillis(), plan.getTriggerAtMillis());
+    }
+
+    @Test
+    public void oneTimeReminderPlanDoesNotScheduleWhenDueInLessThanOneHour() {
+        Calendar now = calendar(2026, Calendar.MARCH, 5, 8, 0);
+
+        ReminderScheduler.OneTimeReminderPlan plan =
+                ReminderScheduler.computeOneTimeReminderPlan(
+                        "2026-03-05 08:30", now.getTimeInMillis());
+
+        assertEquals(ReminderScheduler.OneTimeReminderStatus.TOO_SOON, plan.getStatus());
+        assertEquals(-1L, plan.getTriggerAtMillis());
+    }
+
+    @Test
+    public void oneTimeReminderPlanDoesNotScheduleWhenItemIsAlreadyDue() {
+        Calendar now = calendar(2026, Calendar.MARCH, 5, 8, 0);
+
+        ReminderScheduler.OneTimeReminderPlan plan =
+                ReminderScheduler.computeOneTimeReminderPlan(
+                        "2026-03-05 07:59", now.getTimeInMillis());
+
+        assertEquals(ReminderScheduler.OneTimeReminderStatus.ALREADY_PASSED,
+                plan.getStatus());
+        assertEquals(-1L, plan.getTriggerAtMillis());
+    }
+
     private static Calendar calendar(int year, int month, int day, int hour, int minute) {
         Calendar value = Calendar.getInstance();
         value.clear();
