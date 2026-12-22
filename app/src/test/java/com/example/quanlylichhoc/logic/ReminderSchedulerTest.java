@@ -37,6 +37,58 @@ public class ReminderSchedulerTest {
     }
 
     @Test
+    public void reminderOnAnotherWeekdayUsesTheUpcomingDayThisWeek() {
+        Calendar now = calendar(2026, Calendar.MARCH, 4, 8, 0);
+        Schedule schedule = new Schedule(
+                1, Calendar.FRIDAY, "09:00", "10:00", "A1.101", 15);
+
+        long triggerAt = ReminderScheduler.computeNextTriggerTime(
+                schedule, now.getTimeInMillis());
+
+        Calendar expected = calendar(2026, Calendar.MARCH, 6, 8, 45);
+        assertEquals(expected.getTimeInMillis(), triggerAt);
+    }
+
+    @Test
+    public void reminderForShortlyAfterMidnightCanFallOnPreviousDate() {
+        Calendar now = calendar(2026, Calendar.MARCH, 7, 23, 0);
+        Schedule schedule = new Schedule(
+                1, Calendar.SUNDAY, "00:10", "01:00", "A1.101", 30);
+
+        long triggerAt = ReminderScheduler.computeNextTriggerTime(
+                schedule, now.getTimeInMillis());
+
+        Calendar expected = calendar(2026, Calendar.MARCH, 7, 23, 40);
+        assertEquals(expected.getTimeInMillis(), triggerAt);
+    }
+
+    @Test
+    public void passedSundayReminderMovesToTheFollowingSunday() {
+        Calendar now = calendar(2026, Calendar.MARCH, 8, 9, 0);
+        Schedule schedule = new Schedule(
+                1, Calendar.SUNDAY, "08:00", "09:00", "A1.101", 15);
+
+        long triggerAt = ReminderScheduler.computeNextTriggerTime(
+                schedule, now.getTimeInMillis());
+
+        Calendar expected = calendar(2026, Calendar.MARCH, 15, 7, 45);
+        assertEquals(expected.getTimeInMillis(), triggerAt);
+    }
+
+    @Test
+    public void passedSaturdayReminderMovesToTheFollowingSaturday() {
+        Calendar now = calendar(2026, Calendar.MARCH, 7, 10, 0);
+        Schedule schedule = new Schedule(
+                1, Calendar.SATURDAY, "09:00", "10:00", "A1.101", 15);
+
+        long triggerAt = ReminderScheduler.computeNextTriggerTime(
+                schedule, now.getTimeInMillis());
+
+        Calendar expected = calendar(2026, Calendar.MARCH, 14, 8, 45);
+        assertEquals(expected.getTimeInMillis(), triggerAt);
+    }
+
+    @Test
     public void oneTimeReminderReturnsNoTriggerWhenReminderTimeHasPassed() {
         Calendar now = calendar(2026, Calendar.MARCH, 5, 9, 1);
 
