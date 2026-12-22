@@ -1,19 +1,28 @@
 package com.example.quanlylichhoc.logic;
 
-import android.app.PendingIntent;
 import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
 
+import com.example.quanlylichhoc.data.dao.AssignmentDao;
+import com.example.quanlylichhoc.data.dao.ExamDao;
 import com.example.quanlylichhoc.data.dao.ScheduleDao;
+import com.example.quanlylichhoc.data.model.Assignment;
+import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.data.model.Schedule;
 import com.example.quanlylichhoc.receiver.AlarmReceiver;
 import com.example.quanlylichhoc.util.DateTimeUtils;
 
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * LỚP XỬ LÝ: tính giờ nhắc và đặt / hủy báo thức bằng AlarmManager (slide 7, luồng nhắc lịch).
@@ -36,6 +45,13 @@ public final class ReminderScheduler {
 
     private static final String TAG = "ReminderScheduler";
 
+    /** Khoảng nhắc một lần cho lịch thi và bài tập: 24 giờ trước thời điểm đã lưu. */
+    public static final int ONE_TIME_REMINDER_MINUTES_BEFORE = 24 * 60;
+
+    private static final String DATE_TIME_PATTERN = "yyyy-MM-dd HH:mm";
+    private static final Pattern DATE_TIME_FORMAT_PATTERN =
+            Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}");
+
     /** Kết quả đặt một lịch nhắc; DISABLED có nghĩa là báo thức cũ đã được hủy. */
     public enum ScheduleResult {
         SCHEDULED,
@@ -44,7 +60,7 @@ public final class ReminderScheduler {
         FAILED
     }
 
-    /** Thống kê kết quả khi đặt lại lịch nhắc cho toàn bộ các buổi học. */
+    /** Thống kê kết quả khi đặt lại mọi loại lịch nhắc. */
     public static final class RescheduleSummary {
         private int scheduled;
         private int disabled;
@@ -140,9 +156,159 @@ public final class ReminderScheduler {
         pendingIntent.cancel();
     }
 
+    /** Đặt báo thức một lần cho lịch thi, trước giờ thi 24 giờ. */
+    public static ScheduleResult scheduleExamReminder(Context context, Exam exam) {
+        if (context == null || exam == null || exam.getId() <= 0) {
+            Log.e(TAG, "Cannot schedule exam reminder without a context and persisted exam ID.");
+            return ScheduleResult.FAILED;
+        }
+        String dateTime = combineDateTime(exam.getExamDate(), exam.getExamTime());
+        return scheduleOneTimeReminder(context, exam.getId(), dateTime,
+                AlarmReceiver.ACTION_EXAM_REMINDER, AlarmReceiver.EXTRA_EXAM_ID);
+    }
+
+    /** Hủy báo thức của một lịch thi. */
+    public static ScheduleResult cancelExamReminder(Context context, long examId) {
+        return cancelOneTimeReminder(context, examId,
+                AlarmReceiver.ACTION_EXAM_REMINDER, AlarmReceiver.EXTRA_EXAM_ID);
+    }
+
+    /** Đặt báo thức một lần cho bài tập chưa hoàn thành, trước hạn nộp 24 giờ. */
+    public static ScheduleResult scheduleAssignmentReminder(Context context,
+                                                            Assignment assignment) {
+        if (context == null || assignment == null || assignment.getId() <= 0) {
+            Log.e(TAG, "Cannot schedule assignment reminder without a context and persisted ID.");
+            return ScheduleResult.FAILED;
+        }
+        if (assignment.isDone()) {
+            return cancelAssignmentReminder(context, assignment.getId());
+        }
+        return scheduleOneTimeReminder(context, assignment.getId(), assignment.getDeadline(),
+                AlarmReceiver.ACTION_ASSIGNMENT_REMINDER, AlarmReceiver.EXTRA_ASSIGNMENT_ID);
+    }
+
+    /** Hủy báo thức của một bài tập. */
+    public static ScheduleResult cancelAssignmentReminder(Context context, long assignmentId) {
+        return cancelOneTimeReminder(context, assignmentId,
+                AlarmReceiver.ACTION_ASSIGNMENT_REMINDER, AlarmReceiver.EXTRA_ASSIGNMENT_ID);
+    }
+
+    private static ScheduleResult scheduleOneTimeReminder(Context context, long id,
+                                                          String dateTime, String action,
+                                                          String extraName) {
+        Date reminderTime = parseDateTime(dateTime);
+        if (reminderTime == null) {
+            cancelOneTimeReminder(context, id, action, extraName);
+            Log.e(TAG, "Cannot schedule one-time reminder with invalid date/time for ID " + id);
+            return ScheduleResult.FAILED;
+        }
+
+        AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
+        if (alarmManager == null) {
+            Log.e(TAG, "AlarmManager service is unavailable.");
+            return ScheduleResult.FAILED;
+        }
+
+        try {
+            PendingIntent pendingIntent = buildOneTimePendingIntent(
+                    context, id, action, extraName);
+            alarmManager.cancel(pendingIntent);
+
+            long triggerAt = computeOneTimeTriggerTime(
+                    dateTime, ONE_TIME_REMINDER_MINUTES_BEFORE, System.currentTimeMillis());
+            if (triggerAt < 0) {
+                pendingIntent.cancel();
+                return ScheduleResult.DISABLED;
+            }
+            if (!canScheduleExactAlarms(context)) {
+                Log.w(TAG, "Exact-alarm permission is required for one-time reminder " + id);
+                return ScheduleResult.PERMISSION_REQUIRED;
+            }
+
+            alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
+            return ScheduleResult.SCHEDULED;
+        } catch (SecurityException exception) {
+            Log.w(TAG, "Exact-alarm permission was denied while scheduling.", exception);
+            return ScheduleResult.PERMISSION_REQUIRED;
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to schedule one-time reminder for ID " + id, exception);
+            return ScheduleResult.FAILED;
+        }
+    }
+
+    private static ScheduleResult cancelOneTimeReminder(Context context, long id,
+                                                        String action, String extraName) {
+        if (context == null || id <= 0) {
+            Log.e(TAG, "Cannot cancel one-time reminder without a context and valid ID.");
+            return ScheduleResult.FAILED;
+        }
+        AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
+        if (alarmManager == null) {
+            Log.e(TAG, "AlarmManager service is unavailable; reminder was not cancelled.");
+            return ScheduleResult.FAILED;
+        }
+        try {
+            PendingIntent pendingIntent = buildOneTimePendingIntent(
+                    context, id, action, extraName);
+            alarmManager.cancel(pendingIntent);
+            pendingIntent.cancel();
+            return ScheduleResult.DISABLED;
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to cancel one-time reminder for ID " + id, exception);
+            return ScheduleResult.FAILED;
+        }
+    }
+
     /**
-     * Đặt lại báo thức cho TẤT CẢ buổi học. Lịch của cùng một ID được thay thế
-     * bởi PendingIntent ổn định, nên gọi nhiều lần không tạo ra báo thức trùng.
+     * Tính giờ nhắc một lần từ chuỗi yyyy-MM-dd HH:mm.
+     *
+     * @return thời điểm nhắc (millis), hoặc -1 nếu dữ liệu sai hay giờ nhắc đã qua
+     */
+    public static long computeOneTimeTriggerTime(String dateTime, int remindBeforeMinutes,
+                                                 long nowMillis) {
+        if (remindBeforeMinutes < 0) {
+            return -1L;
+        }
+        Date scheduledTime = parseDateTime(dateTime);
+        if (scheduledTime == null) {
+            return -1L;
+        }
+        long triggerAt = scheduledTime.getTime() - remindBeforeMinutes * 60_000L;
+        return triggerAt < nowMillis ? -1L : triggerAt;
+    }
+
+    private static Date parseDateTime(String dateTime) {
+        if (dateTime == null || !DATE_TIME_FORMAT_PATTERN.matcher(dateTime).matches()) {
+            return null;
+        }
+        SimpleDateFormat format = new SimpleDateFormat(DATE_TIME_PATTERN, Locale.US);
+        format.setLenient(false);
+        ParsePosition position = new ParsePosition(0);
+        Date parsed = format.parse(dateTime, position);
+        return parsed != null && position.getIndex() == dateTime.length() ? parsed : null;
+    }
+
+    private static String combineDateTime(String date, String time) {
+        if (date == null || time == null) {
+            return null;
+        }
+        return date + " " + time;
+    }
+
+    private static PendingIntent buildOneTimePendingIntent(Context context, long id,
+                                                           String action, String extraName) {
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.setAction(action);
+        intent.putExtra(extraName, id);
+        // Distinct actions are part of PendingIntent identity, so IDs may match class reminder IDs.
+        return PendingIntent.getBroadcast(context, (int) id, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /**
+     * Đặt lại báo thức cho tất cả buổi học, lịch thi và bài tập. PendingIntent ổn định
+     * theo loại bản ghi và ID nên gọi nhiều lần không tạo ra báo thức trùng.
      */
     public static RescheduleSummary rescheduleAll(Context context) {
         RescheduleSummary summary = new RescheduleSummary();
@@ -152,17 +318,31 @@ public final class ReminderScheduler {
             return summary;
         }
 
-        final List<Schedule> schedules;
         try {
-            schedules = new ScheduleDao(context).getAll();
+            for (Schedule schedule : new ScheduleDao(context).getAll()) {
+                summary.add(scheduleReminder(context, schedule));
+            }
         } catch (RuntimeException exception) {
             Log.e(TAG, "Failed to load schedules while rescheduling reminders.", exception);
             summary.add(ScheduleResult.FAILED);
-            return summary;
         }
 
-        for (Schedule schedule : schedules) {
-            summary.add(scheduleReminder(context, schedule));
+        try {
+            for (Exam exam : new ExamDao(context).getAll()) {
+                summary.add(scheduleExamReminder(context, exam));
+            }
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to load exams while rescheduling reminders.", exception);
+            summary.add(ScheduleResult.FAILED);
+        }
+
+        try {
+            for (Assignment assignment : new AssignmentDao(context).getAll()) {
+                summary.add(scheduleAssignmentReminder(context, assignment));
+            }
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to load assignments while rescheduling reminders.", exception);
+            summary.add(ScheduleResult.FAILED);
         }
         return summary;
     }

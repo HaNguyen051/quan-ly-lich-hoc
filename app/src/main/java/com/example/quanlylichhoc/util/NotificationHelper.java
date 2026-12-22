@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
@@ -65,12 +66,25 @@ public final class NotificationHelper {
      * @param notificationId id thông báo (dùng id buổi học để mỗi buổi có 1 thông báo riêng)
      */
     public static void showReminder(Context context, int notificationId, String title, String message) {
+        showReminder(context, null, notificationId, null, title, message);
+    }
+
+    /**
+     * Hiện thông báo trong một namespace riêng; tag và URI giúp reminder mới không đè
+     * thông báo hoặc PendingIntent của buổi học.
+     */
+    public static void showReminder(Context context, String notificationTag, int notificationId,
+                                    String contentKey, String title, String message) {
         if (!canPostNotifications(context)) {
             return; // Người dùng chưa cho phép thông báo
         }
 
         Intent openApp = new Intent(context, MainActivity.class);
         openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (notificationTag != null) {
+            openApp.setData(Uri.parse("quanlylichhoc://reminder/"
+                    + Uri.encode(notificationTag) + "/" + Uri.encode(contentKey)));
+        }
         PendingIntent contentIntent = PendingIntent.getActivity(context, notificationId, openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -85,7 +99,12 @@ public final class NotificationHelper {
                 .setAutoCancel(true);
 
         try {
-            NotificationManagerCompat.from(context).notify(notificationId, builder.build());
+            NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+            if (notificationTag == null) {
+                manager.notify(notificationId, builder.build());
+            } else {
+                manager.notify(notificationTag, notificationId, builder.build());
+            }
         } catch (SecurityException e) {
             // Quyền có thể bị thu hồi sau lần kiểm tra; ghi log để lỗi không bị ẩn.
             Log.w(TAG, "Notification permission was revoked before posting.", e);

@@ -110,4 +110,10 @@
     <string name="notification_channel_name">Nhắc lịch học</string>
     <string name="notification_channel_desc">Thông báo trước giờ học, giờ thi và hạn nộp bài</string>
     <string name="reminder_title">Sắp đến giờ học</string>
+    <string name="reminder_exam_title">Sắp đến giờ thi</string>
+    <string name="reminder_exam_message">Môn: %1$s · Thi: %2$s · Phòng: %3$s · Hình thức: %4$s</string>
+    <string name="reminder_exam_datetime">%1$s %2$s</string>
+    <string name="reminder_assignment_title">Sắp đến hạn nộp bài</string>
+    <string name="reminder_assignment_message">Bài: %1$s · Môn: %2$s · Hạn nộp: %3$s</string>
+    <string name="reminder_value_unspecified">Chưa cập nhật</string>
 </resources>
