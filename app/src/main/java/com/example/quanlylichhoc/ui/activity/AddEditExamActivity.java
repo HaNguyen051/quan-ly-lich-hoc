@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -22,6 +23,7 @@ import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.data.model.Subject;
 import com.example.quanlylichhoc.logic.ReminderScheduler;
 import com.example.quanlylichhoc.util.DateTimeUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
@@ -34,6 +36,8 @@ import java.util.List;
  * Phụ trách: Nguyễn Thế Vỹ
  */
 public class AddEditExamActivity extends AppCompatActivity {
+
+    private static final String TAG = "AddEditExamActivity";
 
     // Khóa truyền ID lịch thi khi mở màn hình ở chế độ sửa
     public static final String EXTRA_EXAM_ID =
@@ -48,6 +52,7 @@ public class AddEditExamActivity extends AppCompatActivity {
     private TextInputEditText etExamRoom;
     private Button btnCancel;
     private Button btnSave;
+    private Button btnDelete;
 
     private ExamDao examDao;
     private SubjectDao subjectDao;
@@ -94,6 +99,7 @@ public class AddEditExamActivity extends AppCompatActivity {
         etExamRoom = findViewById(R.id.et_exam_room);
         btnCancel = findViewById(R.id.btn_exam_cancel);
         btnSave = findViewById(R.id.btn_exam_save);
+        btnDelete = findViewById(R.id.btn_exam_delete);
     }
 
     /** Tải danh sách môn học vào Spinner để người dùng chọn. */
@@ -125,6 +131,7 @@ public class AddEditExamActivity extends AppCompatActivity {
         etExamTime.setOnClickListener(v -> showTimePicker());
         btnCancel.setOnClickListener(v -> finish());
         btnSave.setOnClickListener(v -> saveExam());
+        btnDelete.setOnClickListener(v -> showDeleteConfirmation());
     }
 
     /** Thiết lập mặc định khi tạo lịch thi mới. */
@@ -145,6 +152,7 @@ public class AddEditExamActivity extends AppCompatActivity {
         }
 
         tvTitleScreen.setText("Sửa lịch thi");
+        btnDelete.setVisibility(View.VISIBLE);
         etExamType.setText(examBeingEdited.getExamType());
         etExamDate.setText(examBeingEdited.getExamDate());
         etExamTime.setText(examBeingEdited.getExamTime());
@@ -264,6 +272,57 @@ public class AddEditExamActivity extends AppCompatActivity {
         } else {
             Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void showDeleteConfirmation() {
+        if (examBeingEdited == null) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_delete_exam_confirmation)
+                .setMessage(getString(R.string.message_delete_exam_confirmation,
+                        examBeingEdited.getExamType(),
+                        examBeingEdited.getExamDate(),
+                        examBeingEdited.getExamTime()))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete_exam,
+                        (dialog, which) -> deleteExam())
+                .show();
+    }
+
+    private void deleteExam() {
+        final int deletedRows;
+        try {
+            deletedRows = examDao.delete(examBeingEdited.getId());
+        } catch (RuntimeException exception) {
+            Log.e(TAG, "Failed to delete exam " + examBeingEdited.getId(), exception);
+            Toast.makeText(this, R.string.error_exam_delete_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (deletedRows <= 0) {
+            Toast.makeText(this, R.string.error_exam_delete_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        ReminderScheduler.ScheduleResult cancellationResult;
+        try {
+            cancellationResult =
+                    ReminderScheduler.cancelExamReminder(this, examBeingEdited.getId());
+        } catch (RuntimeException exception) {
+            cancellationResult = ReminderScheduler.ScheduleResult.FAILED;
+            Log.e(TAG, "Failed to cancel reminder for deleted exam "
+                    + examBeingEdited.getId(), exception);
+        }
+        setResult(RESULT_OK);
+        if (cancellationResult == ReminderScheduler.ScheduleResult.FAILED
+                || cancellationResult == ReminderScheduler.ScheduleResult.PERMISSION_REQUIRED) {
+            Toast.makeText(this, R.string.warning_exam_deleted_reminder_failed,
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, R.string.info_exam_deleted, Toast.LENGTH_SHORT).show();
+        }
+        finish();
     }
 
     private int findSubjectPosition(long subjectId) {

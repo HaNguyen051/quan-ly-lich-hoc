@@ -141,4 +141,16 @@
     <string name="reminder_too_soon">Còn dưới 1 giờ nên không đặt nhắc.</string>
     <string name="reminder_inexact_warning">Nhắc có thể trễ vài phút. Bật quyền báo thức chính xác trong Cài đặt để nhắc đúng giờ.</string>
     <string name="error_assignment_status_update">Không thể cập nhật trạng thái bài tập.</string>
+    <string name="action_delete_exam">Xóa</string>
+    <string name="action_delete_assignment">Xóa</string>
+    <string name="title_delete_exam_confirmation">Xóa lịch thi?</string>
+    <string name="message_delete_exam_confirmation">Bạn có chắc muốn xóa lịch thi %1$s vào %2$s lúc %3$s không?</string>
+    <string name="title_delete_assignment_confirmation">Xóa bài tập?</string>
+    <string name="message_delete_assignment_confirmation">Bạn có chắc muốn xóa bài tập “%1$s” không?</string>
+    <string name="error_exam_delete_failed">Không thể xóa lịch thi. Vui lòng thử lại.</string>
+    <string name="error_assignment_delete_failed">Không thể xóa bài tập. Vui lòng thử lại.</string>
+    <string name="info_exam_deleted">Đã xóa lịch thi.</string>
+    <string name="info_assignment_deleted">Đã xóa bài tập.</string>
+    <string name="warning_exam_deleted_reminder_failed">Đã xóa lịch thi nhưng không thể hủy nhắc lịch.</string>
+    <string name="warning_assignment_deleted_reminder_failed">Đã xóa bài tập nhưng không thể hủy nhắc lịch.</string>
 </resources>
