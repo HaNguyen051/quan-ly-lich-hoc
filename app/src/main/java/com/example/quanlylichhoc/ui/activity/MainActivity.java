@@ -25,14 +25,19 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.quanlylichhoc.R;
+import com.example.quanlylichhoc.data.dao.AssignmentDao;
+import com.example.quanlylichhoc.data.dao.ExamDao;
+import com.example.quanlylichhoc.data.dao.ScheduleDao;
 import com.example.quanlylichhoc.ui.fragment.DeadlineFragment;
 import com.example.quanlylichhoc.ui.fragment.SettingsFragment;
 import com.example.quanlylichhoc.ui.fragment.TodayFragment;
 import com.example.quanlylichhoc.ui.fragment.WeekFragment;
+import com.example.quanlylichhoc.util.DateTimeUtils;
 import com.example.quanlylichhoc.util.NotificationHelper;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.snackbar.Snackbar;
@@ -105,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
             showTab(item.getItemId());
             return true;
         });
+        refreshTabBadges();
 
         if (savedInstanceState == null) {
             // Lần đầu mở app: vào tab Hôm nay (sẽ gọi listener ở trên)
@@ -186,6 +192,26 @@ public class MainActivity extends AppCompatActivity {
         if (bottomNav != null) {
             toolbar.setTitle(getTitleFor(bottomNav.getSelectedItemId()));
         }
+    }
+
+    public void setTabHasContent(int itemId, boolean hasContent) {
+        BadgeDrawable badge = bottomNav.getOrCreateBadge(itemId);
+        badge.setBackgroundColor(getColor(R.color.notification_dot));
+        badge.setVisible(hasContent);
+    }
+
+    private void refreshTabBadges() {
+        ScheduleDao scheduleDao = new ScheduleDao(this);
+        AssignmentDao assignmentDao = new AssignmentDao(this);
+        ExamDao examDao = new ExamDao(this);
+
+        boolean hasTodaySchedule =
+                !scheduleDao.getByDay(DateTimeUtils.getTodayDayOfWeek()).isEmpty();
+        boolean hasDeadline = !assignmentDao.getAll().isEmpty()
+                || !examDao.getUpcoming(DateTimeUtils.today()).isEmpty();
+
+        setTabHasContent(R.id.nav_today, hasTodaySchedule);
+        setTabHasContent(R.id.nav_deadline, hasDeadline);
     }
 
     private Fragment createFragmentFor(int itemId) {

@@ -89,6 +89,10 @@ public class TodayFragment extends Fragment {
         tvEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         rvSchedules.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         scheduleAdapter.setData(todaySchedules);
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setTabHasContent(
+                    R.id.nav_today, !todaySchedules.isEmpty());
+        }
     }
 
     private void updateSelectionActions(boolean selectionMode, int selectedCount,
