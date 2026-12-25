@@ -46,6 +46,8 @@ public class DeadlineFragment extends Fragment {
     private ExamDao examDao;
     private AssignmentAdapter assignmentAdapter;
     private ExamAdapter examAdapter;
+    private View assignmentsIndicator;
+    private View examsIndicator;
 
     /** true = đang xem Bài tập, false = đang xem Lịch thi. */
     private boolean showingAssignments = true;
@@ -61,6 +63,8 @@ public class DeadlineFragment extends Fragment {
         // Khởi tạo DAO để đọc / cập nhật dữ liệu từ SQLite (không viết SQL trực tiếp trong Fragment)
         assignmentDao = new AssignmentDao(requireContext());
         examDao = new ExamDao(requireContext());
+        assignmentsIndicator = view.findViewById(R.id.view_assignments_indicator);
+        examsIndicator = view.findViewById(R.id.view_exams_indicator);
 
         // Cấu hình RecyclerView hiển thị danh sách theo chiều dọc
         rvItems = view.findViewById(R.id.rv_deadline_items);
@@ -179,15 +183,20 @@ public class DeadlineFragment extends Fragment {
     }
 
     private void loadData() {
+        List<Assignment> assignments = assignmentDao.getAll();
+        List<Exam> upcomingExams = examDao.getUpcoming(DateTimeUtils.today());
         if (showingAssignments) {
-            // Lấy toàn bộ bài tập (chưa hoàn thành lên trước, hạn gần nhất lên trước)
-            List<Assignment> assignments = assignmentDao.getAll();
             assignmentAdapter.setData(assignments);
         } else {
             // Tải các lịch thi từ ngày hôm nay trở đi theo đúng định dạng "yyyy-MM-dd"
-            List<Exam> exams = examDao.getUpcoming(DateTimeUtils.today());
-            examAdapter.setData(exams);
+            examAdapter.setData(upcomingExams);
         }
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setTabHasContent(
+                    R.id.nav_deadline, !assignments.isEmpty() || !upcomingExams.isEmpty());
+        }
+        assignmentsIndicator.setVisibility(assignments.isEmpty() ? View.GONE : View.VISIBLE);
+        examsIndicator.setVisibility(upcomingExams.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void showReminderFailureIfNeeded(ReminderScheduler.ScheduleResult result) {

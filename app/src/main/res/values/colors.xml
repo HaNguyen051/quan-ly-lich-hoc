@@ -8,6 +8,7 @@
     <color name="brand_primary">#FF1F7A6C</color>    <!-- Xanh lục: nút chính, tab đang chọn -->
     <color name="brand_accent">#FFF2B33D</color>     <!-- Vàng: điểm nhấn, chuông nhắc -->
     <color name="brand_danger">#FFC8553D</color>     <!-- Đỏ cam: deadline gấp, lỗi -->
+    <color name="notification_dot">#FFFF1744</color> <!-- Đỏ tươi: dấu nhắc trên tab -->
     <color name="surface_soft">#FFE8F1EE</color>     <!-- Nền thẻ, nền thanh điều hướng -->
     <color name="text_primary">#FF123D3F</color>
     <color name="text_secondary">#FF5F6B6B</color>

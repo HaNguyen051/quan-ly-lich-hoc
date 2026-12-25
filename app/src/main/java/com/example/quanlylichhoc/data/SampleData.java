@@ -132,16 +132,35 @@ public final class SampleData {
                 "Tiếng Anh chuyên ngành", "Nguyễn Thị E",
                 colorHex(context, R.color.brand_accent));
 
-        insertSchedule(scheduleDao, mobileProgramming, todayDay,
-                "07:00", "09:30", "A2.301", 15);
-        insertSchedule(scheduleDao, database, todayDay,
-                "09:45", "11:15", "B1.204", 15);
-        insertSchedule(scheduleDao, networking, todayDay,
-                "13:00", "15:30", "C3.105", 15);
-        insertSchedule(scheduleDao, softwareEngineering, Calendar.TUESDAY,
-                "16:00", "18:00", "A1.202", 0);
-        insertSchedule(scheduleDao, technicalEnglish, Calendar.THURSDAY,
-                "16:00", "17:30", "B2.103", 0);
+        Subject[] weeklySubjects = {
+                mobileProgramming, database, networking,
+                softwareEngineering, technicalEnglish
+        };
+        String[] weeklyRooms = {
+                "A2.301", "B1.204", "C3.105", "A1.202", "B2.103"
+        };
+        String[] startTimes = {"07:00", "09:45", "13:00"};
+        String[] endTimes = {"09:30", "11:15", "15:30"};
+
+        for (int dayIndex = 0; dayIndex < DateTimeUtils.WEEK_DAYS.length; dayIndex++) {
+            int day = DateTimeUtils.WEEK_DAYS[dayIndex];
+            if (day == todayDay) {
+                insertSchedule(scheduleDao, mobileProgramming, day,
+                        startTimes[0], endTimes[0], weeklyRooms[0], 15);
+                insertSchedule(scheduleDao, database, day,
+                        startTimes[1], endTimes[1], weeklyRooms[1], 15);
+                insertSchedule(scheduleDao, networking, day,
+                        startTimes[2], endTimes[2], weeklyRooms[2], 15);
+                continue;
+            }
+
+            for (int slot = 0; slot < startTimes.length; slot++) {
+                int subjectIndex = (dayIndex + slot) % weeklySubjects.length;
+                insertSchedule(scheduleDao, weeklySubjects[subjectIndex], day,
+                        startTimes[slot], endTimes[slot], weeklyRooms[subjectIndex],
+                        subjectIndex < 3 ? 15 : 0);
+            }
+        }
 
         Assignment projectReport = new Assignment(
                 mobileProgramming.getId(), "Báo cáo đồ án",
@@ -162,6 +181,17 @@ public final class SampleData {
         Exam midterm = new Exam(networking.getId(),
                 dateAfter(today, 3, null), "07:30", "C3.105", "Giữa kỳ");
         if (examDao.insert(midterm) <= 0) {
+            throw new IllegalStateException("Could not insert sample exam.");
+        }
+
+        Assignment finalProject = new Assignment(
+                mobileProgramming.getId(), "Dự án cuối kỳ",
+                "2026-12-29 23:59");
+        insertAssignment(assignmentDao, finalProject);
+
+        Exam finalExam = new Exam(database.getId(),
+                "2026-12-29", "08:00", "A2.301", "Cuối kỳ");
+        if (examDao.insert(finalExam) <= 0) {
             throw new IllegalStateException("Could not insert sample exam.");
         }
     }
