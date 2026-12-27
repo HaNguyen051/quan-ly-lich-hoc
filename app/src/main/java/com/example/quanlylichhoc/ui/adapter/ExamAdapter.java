@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.quanlylichhoc.R;
 import com.example.quanlylichhoc.data.model.Exam;
 import com.example.quanlylichhoc.util.DateTimeUtils;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
@@ -36,11 +37,17 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
 
     private final List<Exam> items = new ArrayList<>();
     private final OnExamActionListener listener;
+    private final boolean highlightItems;
     private final Set<Long> selectedIds = new HashSet<>();
     private boolean selectionMode;
 
     public ExamAdapter(OnExamActionListener listener) {
+        this(listener, false);
+    }
+
+    public ExamAdapter(OnExamActionListener listener, boolean highlightItems) {
         this.listener = listener;
+        this.highlightItems = highlightItems;
     }
 
     /** Cập nhật danh sách lịch thi và vẽ lại RecyclerView. */
@@ -127,6 +134,12 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         }
 
         void bind(Exam item) {
+            if (itemView instanceof MaterialCardView) {
+                int backgroundColor = highlightItems
+                        ? R.color.exam_highlight : R.color.white;
+                ((MaterialCardView) itemView).setCardBackgroundColor(
+                        itemView.getContext().getColor(backgroundColor));
+            }
             cbSelect.setOnCheckedChangeListener(null);
             cbSelect.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
             cbSelect.setChecked(selectedIds.contains(item.getId()));

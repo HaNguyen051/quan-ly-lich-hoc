@@ -79,6 +79,11 @@ public class ExamDao {
         return query(" WHERE e." + Exams.EXAM_DATE + " >= ?", fromDate);
     }
 
+    /** Lấy lịch thi diễn ra đúng ngày được truyền vào. */
+    public List<Exam> getByDate(String examDate) {
+        return query(" WHERE e." + Exams.EXAM_DATE + " = ?", examDate);
+    }
+
     /** Đếm số lịch thi của một môn. */
     public int countBySubject(long subjectId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();

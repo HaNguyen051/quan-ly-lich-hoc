@@ -16,6 +16,8 @@
     <!-- ===== Hôm nay ===== -->
     <string name="today_summary">%1$d buổi học · %2$d deadline</string>
     <string name="today_empty">Hôm nay không có buổi học nào</string>
+    <string name="today_exams_title">Lịch thi hôm nay</string>
+    <string name="today_schedules_title">Lịch học hôm nay</string>
 
     <!-- ===== Tuần ===== -->
     <string name="week_empty">Chưa có buổi học nào trong ngày này</string>

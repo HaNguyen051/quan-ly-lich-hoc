@@ -10,11 +10,16 @@ import java.util.regex.Pattern;
 /**
  * LỚP XỬ LÝ: kiểm tra dữ liệu nhập và phát hiện trùng lịch (slide 5, nhóm 1).
  *
- * <p>Lớp này KHÔNG đụng tới giao diện (View, Toast...) và KHÔNG tự đọc CSDL.
+ * <p>
+ * Lớp này KHÔNG đụng tới giao diện (View, Toast...) và KHÔNG tự đọc CSDL.
  * Màn hình lấy dữ liệu từ DAO rồi truyền vào đây, nhận về kết quả để hiển thị.
- * Nhờ vậy có thể viết Unit Test cho lớp này mà không cần máy ảo.</p>
+ * Nhờ vậy có thể viết Unit Test cho lớp này mà không cần máy ảo.
+ * </p>
  *
- * <p>Ví dụ dùng ở màn Thêm/Sửa môn học:</p>
+ * <p>
+ * Ví dụ dùng ở màn Thêm/Sửa môn học:
+ * </p>
+ * 
  * <pre>
  *     String error = ScheduleValidator.validateSubject(subject);
  *     if (error == null) error = ScheduleValidator.validateSchedule(schedule);
@@ -28,7 +33,8 @@ import java.util.regex.Pattern;
  */
 public final class ScheduleValidator {
 
-    // README không quy định giới hạn tên môn; giới hạn hợp lý cho tên hiển thị là 100 ký tự.
+    // README không quy định giới hạn tên môn; giới hạn hợp lý cho tên hiển thị là
+    // 100 ký tự.
     private static final int MAX_SUBJECT_NAME_LENGTH = 100;
     private static final Pattern TIME_PATTERN = Pattern.compile("[0-9]{2}:[0-9]{2}");
     private static final Pattern SUBJECT_COLOR_PATTERN = Pattern.compile("#[0-9A-Fa-f]{6}");
@@ -47,7 +53,7 @@ public final class ScheduleValidator {
         }
 
         String name = subject.getName();
-        String trimmedName = name == null ? null : name.trim();
+        String trimmedName = name == null ? null : name.trim(); // java không chấp nhận null.trim()
         if (trimmedName == null || trimmedName.isEmpty()) {
             return "Tên môn học không được để trống.";
         }
@@ -95,8 +101,9 @@ public final class ScheduleValidator {
     /**
      * Tìm buổi học bị trùng giờ với buổi học mới.
      *
-     * @param newSchedule  buổi học đang thêm/sửa
-     * @param sameDayList  các buổi học đã có trong CÙNG thứ (lấy bằng scheduleDao.getByDay(...))
+     * @param newSchedule buổi học đang thêm/sửa
+     * @param sameDayList các buổi học đã có trong CÙNG thứ (lấy bằng
+     *                    scheduleDao.getByDay(...))
      * @return buổi học bị trùng đầu tiên, hoặc null nếu không trùng
      */
     public static Schedule findConflict(Schedule newSchedule, List<Schedule> sameDayList) {
@@ -132,6 +139,7 @@ public final class ScheduleValidator {
         return null;
     }
 
+    // Chuyển giờ dạng "HH:mm" sang số phút từ 00:00. Trả về -1 nếu không hợp lệ.
     private static int parseTime(String time) {
         if (time == null || !TIME_PATTERN.matcher(time).matches()) {
             return -1;

@@ -207,10 +207,11 @@ public class MainActivity extends AppCompatActivity {
 
         boolean hasTodaySchedule =
                 !scheduleDao.getByDay(DateTimeUtils.getTodayDayOfWeek()).isEmpty();
+        boolean hasTodayExam = !examDao.getByDate(DateTimeUtils.today()).isEmpty();
         boolean hasDeadline = !assignmentDao.getAll().isEmpty()
                 || !examDao.getUpcoming(DateTimeUtils.today()).isEmpty();
 
-        setTabHasContent(R.id.nav_today, hasTodaySchedule);
+        setTabHasContent(R.id.nav_today, hasTodaySchedule || hasTodayExam);
         setTabHasContent(R.id.nav_deadline, hasDeadline);
     }
 
